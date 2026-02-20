@@ -92,10 +92,10 @@ const AdminMetricasPage = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={monthlyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(214, 20%, 88%)" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(222, 25%, 25%)" />
+                   <XAxis dataKey="month" tick={{ fill: 'hsl(220, 12%, 58%)' }} />
+                   <YAxis tick={{ fill: 'hsl(220, 12%, 58%)' }} />
+                   <Tooltip contentStyle={{ backgroundColor: 'hsl(222, 40%, 14%)', border: '1px solid hsl(222, 25%, 20%)', borderRadius: '8px', color: 'hsl(220, 20%, 93%)' }} />
                   <Bar dataKey="vgv" fill="hsl(43, 65%, 55%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -115,7 +115,7 @@ const AdminMetricasPage = () => {
                         <Cell key={i} fill={COLORS[i % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(222, 40%, 14%)', border: '1px solid hsl(222, 25%, 20%)', borderRadius: '8px', color: 'hsl(220, 20%, 93%)' }} />
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
