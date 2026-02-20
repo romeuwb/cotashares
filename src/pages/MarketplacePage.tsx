@@ -5,10 +5,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PropertyCard from "@/components/PropertyCard";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Search, SlidersHorizontal, MapPin, Navigation, Ticket, Hotel, Tag } from "lucide-react";
+import { Search, Navigation, Ticket, Hotel, Tag, LayoutGrid } from "lucide-react";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import resort1 from "@/assets/resort-1.jpg";
 import resort2 from "@/assets/resort-2.jpg";
 import resort3 from "@/assets/resort-3.jpg";
@@ -101,21 +101,21 @@ const MarketplacePage = () => {
     const images = listing.cotas?.cota_images || [];
     const primaryImage = images.find((img: any) => img.is_primary)?.image_url || images[0]?.image_url || resortImages[i % 3];
     return {
-    image: primaryImage,
-    title: listing.cotas?.unit_number || "Unidade",
-    resort: listing.cotas?.resorts?.name || "Resort",
-    location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
-    tier: listing.cotas?.tier || "prata",
-    type: listing.type,
-    price: `R$ ${Number(listing.price).toLocaleString("pt-BR")}`,
-    guests: listing.cotas?.max_guests || 2,
-    bedrooms: listing.cotas?.bedrooms || 1,
-    rating: 4.5,
-    lat: listing.cotas?.resorts?.latitude,
-    lng: listing.cotas?.resorts?.longitude,
-    boostPlan: listing.listing_plans?.name || null,
-    quantity: listing.quantity,
-  };
+      image: primaryImage,
+      title: listing.cotas?.unit_number || "Unidade",
+      resort: listing.cotas?.resorts?.name || "Resort",
+      location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
+      tier: listing.cotas?.tier || "prata",
+      type: listing.type,
+      price: `R$ ${Number(listing.price).toLocaleString("pt-BR")}`,
+      guests: listing.cotas?.max_guests || 2,
+      bedrooms: listing.cotas?.bedrooms || 1,
+      rating: 4.5,
+      lat: listing.cotas?.resorts?.latitude,
+      lng: listing.cotas?.resorts?.longitude,
+      boostPlan: listing.listing_plans?.name || null,
+      quantity: listing.quantity,
+    };
   };
 
   const rawDisplayData = showMock ? mockData : filtered.map(mapItem);
@@ -141,114 +141,73 @@ const MarketplacePage = () => {
     ingresso: displayData.filter(d => d.type === "ingresso").length,
   };
 
+  const filterTabs = [
+    { key: "todos", label: "Todos", icon: LayoutGrid },
+    { key: "aluguel", label: "Hospedagem", icon: Hotel },
+    { key: "venda", label: "Venda", icon: Tag },
+    { key: "ingresso", label: "Ingressos", icon: Ticket },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      {/* Hero Header */}
-      <section className="relative pt-16">
-        <div className="bg-gradient-navy py-10 md:py-14">
-          <div className="container relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="text-center max-w-2xl mx-auto mb-8"
-            >
-              <h1 className="text-3xl md:text-4xl font-display font-bold text-primary-foreground mb-2 leading-tight">
-                Explorar <span className="text-gradient-gold">Oportunidades</span>
-              </h1>
-              <p className="text-primary-foreground/60 text-sm md:text-base max-w-lg mx-auto">
-                Hospedagens, cotas e ingressos nos melhores resorts e parques do Brasil
-              </p>
-            </motion.div>
-
-            {/* Search Bar */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="max-w-3xl mx-auto"
-            >
-              <div className="bg-card/95 backdrop-blur-md rounded-2xl shadow-premium p-3 border border-border/20">
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
-                    <Input
-                      placeholder="Buscar por resort, cidade ou estado..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="pl-10 h-12 bg-secondary/50 border-border/30 rounded-xl text-foreground placeholder:text-muted-foreground focus:ring-accent/30 focus:border-accent/50"
-                    />
-                  </div>
-                  <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger className="w-full sm:w-[180px] h-12 bg-secondary/50 border-border/30 rounded-xl">
-                      <SlidersHorizontal className="h-4 w-4 mr-2 text-accent" />
-                      <SelectValue placeholder="Tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="todos">Todos os tipos</SelectItem>
-                      <SelectItem value="aluguel">🏨 Aluguel</SelectItem>
-                      <SelectItem value="venda">🏷️ Venda</SelectItem>
-                      <SelectItem value="ingresso">🎟️ Ingresso / Acesso</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </motion.div>
+      {/* Sticky search + filters bar — inspired by Airbnb */}
+      <div className="pt-16 sticky top-0 z-30 bg-background border-b border-border">
+        <div className="container py-4">
+          {/* Search */}
+          <div className="max-w-xl mx-auto mb-4">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar destino, resort ou cidade..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-11 h-12 rounded-full bg-secondary border-border/50 text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-accent/30 focus:border-accent/50 shadow-sm"
+              />
+            </div>
           </div>
 
-          {/* Decorative */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-20 -right-20 w-64 h-64 bg-accent/5 rounded-full blur-3xl" />
-            <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-accent/5 rounded-full blur-3xl" />
+          {/* Filter tabs */}
+          <div className="flex items-center justify-center gap-6 overflow-x-auto pb-1">
+            {filterTabs.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                onClick={() => setTypeFilter(key)}
+                className={cn(
+                  "flex flex-col items-center gap-1 px-2 pb-2 text-xs font-medium transition-all border-b-2 whitespace-nowrap",
+                  typeFilter === key
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted"
+                )}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Filter pills + results */}
+      {/* Results */}
       <main className="pb-16">
-        <div className="container">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between py-6 md:py-8 gap-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              {[
-                { key: "todos", label: "Todos", icon: null },
-                { key: "aluguel", label: "Hospedagem", icon: Hotel },
-                { key: "venda", label: "Venda", icon: Tag },
-                { key: "ingresso", label: "Ingressos", icon: Ticket },
-              ].map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  onClick={() => setTypeFilter(key)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
-                    typeFilter === key
-                      ? "bg-accent text-accent-foreground shadow-gold"
-                      : "bg-secondary text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {Icon && <Icon className="h-3 w-3" />}
-                  {label}
-                  <span className="ml-0.5 opacity-70">{typeCounts[key as keyof typeof typeCounts]}</span>
-                </button>
-              ))}
-            </div>
-
+        <div className="container pt-6">
+          {/* Info bar */}
+          <div className="flex items-center justify-between mb-6">
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">{displayData.length}</span> {displayData.length === 1 ? "resultado" : "resultados"} encontrados
+            </p>
             <div className="flex items-center gap-3">
               {locationStatus === "granted" && (
                 <p className="text-xs text-accent flex items-center gap-1">
                   <Navigation className="h-3 w-3" />
-                  Por proximidade
-                </p>
-              )}
-              {locationStatus === "denied" && (
-                <p className="text-xs text-muted-foreground">
-                  Ative localização para ordenar por distância
+                  Ordenado por proximidade
                 </p>
               )}
             </div>
           </div>
 
-          {/* Show mock banner */}
+          {/* Mock banner */}
           {showMock && (
             <motion.div
               initial={{ opacity: 0 }}
@@ -256,19 +215,19 @@ const MarketplacePage = () => {
               className="mb-6 p-4 rounded-xl bg-accent/5 border border-accent/20 text-center"
             >
               <p className="text-sm text-muted-foreground">
-                ✨ Estes são exemplos de como os anúncios aparecem no marketplace. Anúncios reais aparecerão aqui quando aprovados.
+                ✨ Exemplos de anúncios. Anúncios reais aparecerão quando aprovados.
               </p>
             </motion.div>
           )}
 
-          {/* Listings Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Grid — 4 columns on large screens like Airbnb */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
             {displayData.map((item, i) => {
               const distLabel = getDistanceLabel((item as any).lat, (item as any).lng);
               return (
                 <div key={i} className="relative">
                   {distLabel && (
-                    <div className="absolute top-3 left-3 z-20 bg-primary/80 backdrop-blur-sm text-primary-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <div className="absolute top-3 left-3 z-30 bg-card/90 backdrop-blur-sm text-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
                       <Navigation className="h-2.5 w-2.5" />
                       {distLabel}
                     </div>
