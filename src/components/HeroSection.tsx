@@ -1,9 +1,24 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, MapPin, Calendar, DollarSign } from "lucide-react";
+import { Search, MapPin, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import heroImage from "@/assets/hero-resort.jpg";
 
 const HeroSection = () => {
+  const navigate = useNavigate();
+  const [destination, setDestination] = useState("");
+  const [type, setType] = useState("todos");
+
+  const handleSearch = () => {
+    const params = new URLSearchParams();
+    if (destination) params.set("q", destination);
+    if (type !== "todos") params.set("tipo", type);
+    navigate(`/marketplace?${params.toString()}`);
+  };
+
   return (
     <section className="relative min-h-[70vh] flex items-center overflow-hidden">
       <img
@@ -31,50 +46,54 @@ const HeroSection = () => {
             Alugue semanas ou compre cotas de resorts premium diretamente de outros proprietários. Seguro, transparente e sem intermediários.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
-            <Button size="lg" variant="gold" className="text-base">
+            <Button size="lg" variant="gold" className="text-base" onClick={() => navigate("/marketplace")}>
               <Search className="mr-2 h-5 w-5" />
               Explorar Oportunidades
             </Button>
-            <Button size="lg" variant="outline-gold" className="text-base">
+            <Button size="lg" variant="outline-gold" className="text-base" onClick={() => navigate("/auth")}>
               Anunciar Minha Cota
             </Button>
           </div>
         </motion.div>
 
-        {/* Search bar */}
+        {/* Functional Search bar */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
           className="mt-8 bg-card/95 backdrop-blur-md rounded-xl shadow-premium p-3 md:p-4"
         >
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-secondary">
-              <MapPin className="h-4 w-4 text-accent shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Destino</p>
-                <p className="text-sm font-medium text-foreground">Todos os resorts</p>
-              </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
+            className="grid grid-cols-1 md:grid-cols-4 gap-3"
+          >
+            <div className="relative">
+              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
+              <Input
+                placeholder="Resort ou cidade..."
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
+              />
             </div>
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-secondary">
-              <Calendar className="h-4 w-4 text-accent shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Período</p>
-                <p className="text-sm font-medium text-foreground">Qualquer semana</p>
-              </div>
+            <div className="md:col-span-2">
+              <Select value={type} onValueChange={setType}>
+                <SelectTrigger className="h-12 bg-secondary border-border/50 rounded-lg">
+                  <DollarSign className="h-4 w-4 mr-2 text-accent" />
+                  <SelectValue placeholder="Tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Aluguel ou Compra</SelectItem>
+                  <SelectItem value="aluguel">Aluguel</SelectItem>
+                  <SelectItem value="venda">Compra</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-secondary">
-              <DollarSign className="h-4 w-4 text-accent shrink-0" />
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Tipo</p>
-                <p className="text-sm font-medium text-foreground">Aluguel ou Compra</p>
-              </div>
-            </div>
-            <Button variant="gold" className="h-full min-h-[48px]">
+            <Button type="submit" variant="gold" className="h-12">
               <Search className="mr-2 h-4 w-4" />
               Buscar
             </Button>
-          </div>
+          </form>
         </motion.div>
       </div>
     </section>
