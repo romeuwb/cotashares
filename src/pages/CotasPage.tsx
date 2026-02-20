@@ -428,7 +428,7 @@ const CotasPage = () => {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setImagesDialogOpen(true); }}>
+                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setTimeout(() => setImagesDialogOpen(true), 100); }}>
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
                     {restrictions.maxPhotos !== -1 && (
@@ -511,7 +511,7 @@ const CotasPage = () => {
                 </div>
               )}
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Uso mensal</span>
+                <span className="text-muted-foreground">Acessos utilizados</span>
                 <span className="font-semibold text-foreground">
                   {cota.monthly_uses || 0}/{cota.monthly_access_limit || '∞'}
                 </span>
@@ -968,7 +968,7 @@ const CotasPage = () => {
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
-                          <Label className="text-sm font-semibold">Acessos por mês *</Label>
+                          <Label className="text-sm font-semibold">Quantidade de acessos *</Label>
                           <Input
                             type="number"
                             min="1"
@@ -976,7 +976,7 @@ const CotasPage = () => {
                             onChange={(e) => setForm({ ...form, monthly_access_limit: e.target.value })}
                             required
                           />
-                          <p className="text-[11px] text-muted-foreground">Quantas vezes o acesso pode ser usado por mês</p>
+                          <p className="text-[11px] text-muted-foreground">Quantos acessos (usos únicos) estão incluídos</p>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-sm font-semibold">Pessoas por acesso *</Label>
@@ -997,7 +997,7 @@ const CotasPage = () => {
                           </div>
                           <div className="bg-card/80 rounded-lg p-3 border border-border/30">
                             <p className="text-xl font-bold text-foreground">{form.monthly_access_limit || '—'}</p>
-                            <p className="text-[10px] text-muted-foreground mt-1">{parseInt(form.monthly_access_limit) === 1 ? 'acesso/mês' : 'acessos/mês'}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">{parseInt(form.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</p>
                           </div>
                           <div className="bg-card/80 rounded-lg p-3 border border-border/30">
                             <p className="text-xl font-bold text-foreground">{form.max_guests || '—'}</p>
@@ -1005,7 +1005,7 @@ const CotasPage = () => {
                           </div>
                         </div>
                         <p className="text-xs text-muted-foreground text-center leading-relaxed">
-                          Cada comprador terá direito a <strong className="text-foreground">{form.monthly_access_limit || '—'} {parseInt(form.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</strong> por mês, 
+                          Cada comprador terá direito a <strong className="text-foreground">{form.monthly_access_limit || '—'} {parseInt(form.monthly_access_limit) === 1 ? 'acesso único' : 'acessos únicos'}</strong>, 
                           para até <strong className="text-foreground">{form.max_guests || '—'} {parseInt(form.max_guests) === 1 ? 'pessoa' : 'pessoas'}</strong> por entrada.
                         </p>
                       </div>
@@ -1245,9 +1245,9 @@ const CotasPage = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold">Acessos por mês</Label>
+                    <Label className="text-sm font-semibold">Quantidade de acessos</Label>
                     <Input type="number" min="1" value={editForm.monthly_access_limit} onChange={(e) => setEditForm({ ...editForm, monthly_access_limit: e.target.value })} />
-                    <p className="text-[11px] text-muted-foreground">Quantas vezes o acesso pode ser usado por mês</p>
+                    <p className="text-[11px] text-muted-foreground">Quantos acessos (usos únicos) estão incluídos</p>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold">Pessoas por acesso</Label>
@@ -1267,7 +1267,7 @@ const CotasPage = () => {
                     </div>
                     <div className="bg-card/80 rounded-lg p-2.5 border border-border/30">
                       <p className="text-lg font-bold text-foreground">{editForm.monthly_access_limit || '—'}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{parseInt(editForm.monthly_access_limit) === 1 ? 'acesso/mês' : 'acessos/mês'}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{parseInt(editForm.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</p>
                     </div>
                     <div className="bg-card/80 rounded-lg p-2.5 border border-border/30">
                       <p className="text-lg font-bold text-foreground">{editForm.max_guests || '—'}</p>
