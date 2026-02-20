@@ -64,14 +64,14 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         to={item.href}
         onClick={() => setSidebarOpen(false)}
         className={cn(
-          "flex items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+          "flex items-center gap-3 rounded-lg text-sm font-medium transition-all duration-150",
           collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5",
           active
-            ? "bg-accent/15 text-accent"
-            : "text-primary-foreground/60 hover:bg-primary-foreground/8 hover:text-primary-foreground"
+            ? "bg-white/15 text-white shadow-sm"
+            : "text-white/65 hover:bg-white/8 hover:text-white"
         )}
       >
-        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-accent")} />
+        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-white")} />
         {!collapsed && item.label}
       </Link>
     );
@@ -139,8 +139,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                 <div className={cn(
                   "w-full aspect-square rounded-lg flex items-center justify-center text-xs cursor-default",
                   viewMode === "admin"
-                    ? "bg-destructive/20 text-destructive"
-                    : "bg-accent/15 text-accent"
+                    ? "bg-red-500/20 text-red-300"
+                    : "bg-white/10 text-white/80"
                 )}>
                   {viewMode === "admin" ? "⚙️" : "👤"}
                 </div>
@@ -153,8 +153,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             <div className={cn(
               "rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-center",
               viewMode === "admin"
-                ? "bg-destructive/20 text-destructive"
-                : "bg-accent/15 text-accent"
+                ? "bg-red-500/15 text-red-300 border border-red-400/20"
+                : "bg-white/10 text-white/90 border border-white/15"
             )}>
               {viewMode === "admin" ? "⚙️ Painel Admin" : "👤 Painel do Usuário"}
             </div>
@@ -177,7 +177,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                 <button
                   onClick={toggleMode}
                   className={cn(
-                    "flex items-center gap-3 w-full rounded-lg text-sm text-accent hover:bg-primary-foreground/8 transition-colors font-medium",
+                    "flex items-center gap-3 w-full rounded-lg text-sm text-white/90 hover:bg-white/8 transition-colors font-medium",
                     collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
                   )}
                 >
@@ -199,7 +199,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
               <button
                 onClick={handleSignOut}
                 className={cn(
-                  "flex items-center gap-3 w-full rounded-lg text-sm text-primary-foreground/50 hover:bg-primary-foreground/8 hover:text-primary-foreground transition-colors",
+                  "flex items-center gap-3 w-full rounded-lg text-sm text-white/50 hover:bg-white/8 hover:text-white transition-colors",
                   collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
                 )}
               >
