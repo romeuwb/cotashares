@@ -55,28 +55,33 @@ const FeaturedListings = () => {
     const fetchListings = async () => {
       const { data } = await supabase
         .from("listings")
-        .select("*, cotas(*, resorts(*)), listing_plans(*)")
+        .select("*, cotas(*, resorts(*), cota_images(*)), listing_plans(*)")
         .eq("status", "aprovado")
         .eq("is_active", true)
         .order("created_at", { ascending: false })
         .limit(6);
 
       if (data && data.length > 0) {
-        const mapped = data.map((listing: any, i: number) => ({
-          image: resortImages[i % 3],
-          title: listing.cotas?.cota_type === "ingresso"
-            ? listing.cotas?.unit_number
-            : `Unidade ${listing.cotas?.unit_number}`,
-          resort: listing.cotas?.resorts?.name || "Resort",
-          location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
-          tier: listing.cotas?.tier || "prata",
-          type: listing.type,
-          price: `R$ ${Number(listing.price).toLocaleString("pt-BR")}`,
-          guests: listing.cotas?.max_guests || 2,
-          bedrooms: listing.cotas?.bedrooms || 1,
-          rating: 4.5,
-          quantity: listing.quantity,
-        }));
+        const mapped = data.map((listing: any, i: number) => {
+          const images = listing.cotas?.cota_images || [];
+          const primaryImage = images.find((img: any) => img.is_primary)?.image_url || images[0]?.image_url || resortImages[i % 3];
+          return {
+            id: listing.id,
+            image: primaryImage,
+            title: listing.cotas?.cota_type === "ingresso"
+              ? listing.cotas?.unit_number
+              : `Unidade ${listing.cotas?.unit_number}`,
+            resort: listing.cotas?.resorts?.name || "Resort",
+            location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
+            tier: listing.cotas?.tier || "prata",
+            type: listing.type,
+            price: `R$ ${Number(listing.price).toLocaleString("pt-BR")}`,
+            guests: listing.cotas?.max_guests || 2,
+            bedrooms: listing.cotas?.bedrooms || 1,
+            rating: 4.5,
+            quantity: listing.quantity,
+          };
+        });
         setRealListings(mapped);
       }
       setLoading(false);
