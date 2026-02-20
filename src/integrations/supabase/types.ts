@@ -48,6 +48,7 @@ export type Database = {
       }
       cotas: {
         Row: {
+          available_quantity: number
           bedrooms: number
           cota_type: string
           created_at: string
@@ -59,6 +60,7 @@ export type Database = {
           monthly_access_limit: number | null
           monthly_uses: number
           owner_id: string
+          rental_period: string
           resort_id: string
           suggested_price: number | null
           tier: Database["public"]["Enums"]["cota_tier"]
@@ -69,6 +71,7 @@ export type Database = {
           virtual_tour_url: string | null
         }
         Insert: {
+          available_quantity?: number
           bedrooms?: number
           cota_type?: string
           created_at?: string
@@ -80,6 +83,7 @@ export type Database = {
           monthly_access_limit?: number | null
           monthly_uses?: number
           owner_id: string
+          rental_period?: string
           resort_id: string
           suggested_price?: number | null
           tier?: Database["public"]["Enums"]["cota_tier"]
@@ -90,6 +94,7 @@ export type Database = {
           virtual_tour_url?: string | null
         }
         Update: {
+          available_quantity?: number
           bedrooms?: number
           cota_type?: string
           created_at?: string
@@ -101,6 +106,7 @@ export type Database = {
           monthly_access_limit?: number | null
           monthly_uses?: number
           owner_id?: string
+          rental_period?: string
           resort_id?: string
           suggested_price?: number | null
           tier?: Database["public"]["Enums"]["cota_tier"]
