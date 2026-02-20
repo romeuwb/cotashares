@@ -21,6 +21,7 @@ import AdminMetricasPage from "./pages/AdminMetricasPage";
 import AdminGatewayPage from "./pages/AdminGatewayPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import NovoAnuncioPage from "./pages/NovoAnuncioPage";
+import CompletarPerfilPage from "./pages/CompletarPerfilPage";
 
 const queryClient = new QueryClient();
 
@@ -35,6 +36,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
+            <Route path="/completar-perfil" element={<ProtectedRoute skipProfileCheck><CompletarPerfilPage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/cotas" element={<ProtectedRoute><CotasPage /></ProtectedRoute>} />
             <Route path="/dashboard/propostas" element={<ProtectedRoute><PropostasPage /></ProtectedRoute>} />
