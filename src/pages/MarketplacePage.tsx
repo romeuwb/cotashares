@@ -101,6 +101,7 @@ const MarketplacePage = () => {
     const images = listing.cotas?.cota_images || [];
     const primaryImage = images.find((img: any) => img.is_primary)?.image_url || images[0]?.image_url || resortImages[i % 3];
     return {
+      id: listing.id,
       image: primaryImage,
       title: listing.cotas?.unit_number || "Unidade",
       resort: listing.cotas?.resorts?.name || "Resort",
