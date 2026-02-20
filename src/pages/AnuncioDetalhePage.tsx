@@ -13,7 +13,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { MapPin, BedDouble, Users, Star, ChevronLeft, ChevronRight, Shield, Calendar, MessageSquare, Send, Video, ExternalLink, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { parseYouTubeUrl } from "@/lib/youtubeUtils";
 import resort1 from "@/assets/resort-1.jpg";
+
+const PhotoSphere360 = lazy(() => import("@/components/PhotoSphere360"));
 
 const tierLabels = { diamante: "Diamante", ouro: "Ouro", prata: "Prata" };
 const typeLabels = { aluguel: "Aluguel Temporada", venda: "Venda de Cota", ingresso: "Ingresso / Acesso" };
@@ -75,6 +78,8 @@ const AnuncioDetalhePage = () => {
   const imageUrls = images.length > 0 ? images.map((img: any) => img.image_url) : [resort1];
   const isSeller = user?.id === listing.seller_id;
 
+  const hasVirtualTour = !!(cota?.virtual_tour_url || cota?.virtual_tour_photo_url);
+
   const handleSubmitProposal = async () => {
     if (!user) {
       toast.error("Faça login para enviar uma proposta");
@@ -102,6 +107,53 @@ const AnuncioDetalhePage = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const renderTourContent = () => {
+    if (cota?.virtual_tour_type === "photo360" && cota?.virtual_tour_photo_url) {
+      return (
+        <Suspense fallback={
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+            Carregando viewer 360°...
+          </div>
+        }>
+          <PhotoSphere360 imageUrl={cota.virtual_tour_photo_url} className="w-full h-full" />
+        </Suspense>
+      );
+    }
+
+    if (cota?.virtual_tour_type === "youtube" && cota?.virtual_tour_url) {
+      const embedUrl = parseYouTubeUrl(cota.virtual_tour_url);
+      if (embedUrl) {
+        return (
+          <iframe
+            src={embedUrl}
+            className="w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            title="Tour YouTube"
+          />
+        );
+      }
+    }
+
+    if (cota?.virtual_tour_url) {
+      return (
+        <iframe
+          src={cota.virtual_tour_url}
+          className="w-full h-full"
+          allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
+          allowFullScreen
+          title="Tour Virtual"
+        />
+      );
+    }
+
+    return (
+      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+        Tour virtual não disponível
+      </div>
+    );
   };
 
   return (
@@ -150,13 +202,14 @@ const AnuncioDetalhePage = () => {
                 </div>
               </>
             )}
+
             {/* Type badge */}
             <Badge className="absolute top-4 left-4 bg-card/90 text-foreground backdrop-blur-sm border-0 shadow-sm">
               {typeLabels[listing.type as keyof typeof typeLabels]}
             </Badge>
 
-            {/* Virtual Tour badge */}
-            {cota?.virtual_tour_url && (
+            {/* Virtual Tour button */}
+            {hasVirtualTour && (
               <button
                 onClick={() => setTourOpen(true)}
                 className="absolute top-4 right-4 flex items-center gap-1.5 bg-primary/90 hover:bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-full shadow-md backdrop-blur-sm transition-colors"
@@ -305,74 +358,42 @@ const AnuncioDetalhePage = () => {
       </main>
 
       {/* Virtual Tour Modal */}
-      {tourOpen && (cota?.virtual_tour_url || cota?.virtual_tour_photo_url) && (
-        <div className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4" onClick={() => setTourOpen(false)}>
-          <div className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <div className="flex items-center gap-2">
-                <Video className="h-4 w-4 text-accent" />
-                <span className="font-semibold text-sm text-foreground">Tour Virtual — {resort?.name}</span>
-              </div>
-              <button onClick={() => setTourOpen(false)} className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="aspect-video w-full bg-muted">
-              {cota?.virtual_tour_type === "photo360" && cota?.virtual_tour_photo_url ? (
-                <Suspense fallback={<div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">Carregando viewer 360°...</div>}>
-                  {(() => {
-                    const PhotoSphere360 = lazy(() => import("@/components/PhotoSphere360"));
-                    return <PhotoSphere360 imageUrl={cota.virtual_tour_photo_url} className="w-full h-full" />;
-                  })()}
-                </Suspense>
-              ) : cota?.virtual_tour_type === "youtube" && cota?.virtual_tour_url ? (
-                (() => {
-                  const { parseYouTubeUrl } = require("@/lib/youtubeUtils");
-                  const embedUrl = parseYouTubeUrl(cota.virtual_tour_url);
-                  return embedUrl ? (
-                    <iframe src={embedUrl} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title="Tour YouTube" />
-                  ) : null;
-                })()
-              ) : (
-                <iframe src={cota?.virtual_tour_url} className="w-full h-full" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowFullScreen title="Tour Virtual" />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <Footer />
-    </div>
-  );
-};
-
-export default AnuncioDetalhePage;
-        <div className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4" onClick={() => setTourOpen(false)}>
-          <div className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      {tourOpen && hasVirtualTour && (
+        <div
+          className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4"
+          onClick={() => setTourOpen(false)}
+        >
+          <div
+            className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <div className="flex items-center gap-2">
                 <Video className="h-4 w-4 text-accent" />
                 <span className="font-semibold text-sm text-foreground">Tour Virtual — {resort?.name}</span>
               </div>
               <div className="flex items-center gap-2">
-                <a href={cota.virtual_tour_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Abrir em nova aba
-                </a>
-                <button onClick={() => setTourOpen(false)} className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                {cota?.virtual_tour_url && (
+                  <a
+                    href={cota.virtual_tour_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Abrir em nova aba
+                  </a>
+                )}
+                <button
+                  onClick={() => setTourOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
             <div className="aspect-video w-full bg-muted">
-              <iframe
-                src={cota.virtual_tour_url}
-                className="w-full h-full"
-                allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
-                allowFullScreen
-                title="Tour Virtual"
-              />
+              {renderTourContent()}
             </div>
           </div>
         </div>
