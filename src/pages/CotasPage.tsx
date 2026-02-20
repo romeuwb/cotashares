@@ -565,7 +565,7 @@ const CotasPage = () => {
 
       {/* Dialog Nova Cota — Step 1: Choose Type */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <AnimatePresence mode="wait">
             {dialogStep === "choose-type" ? (
               <motion.div
@@ -942,7 +942,7 @@ const CotasPage = () => {
 
       {/* Dialog para editar cota — COMPLETO */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
               <Pencil className="h-5 w-5 text-accent" />
@@ -996,16 +996,43 @@ const CotasPage = () => {
                     onChange={(e) => setEditForm({ ...editForm, suggested_price: e.target.value })}
                     className="text-lg font-bold"
                   />
+                  <p className="text-[11px] text-muted-foreground">Preço sugerido para cada acesso vendido no marketplace</p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold">Acessos por mês</Label>
                     <Input type="number" min="1" value={editForm.monthly_access_limit} onChange={(e) => setEditForm({ ...editForm, monthly_access_limit: e.target.value })} />
+                    <p className="text-[11px] text-muted-foreground">Quantas vezes o acesso pode ser usado por mês</p>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold">Pessoas por acesso</Label>
                     <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
+                    <p className="text-[11px] text-muted-foreground">Quantas pessoas podem entrar em cada uso</p>
                   </div>
+                </div>
+                {/* Resumo visual */}
+                <div className="rounded-xl bg-gradient-to-br from-accent/10 to-gold/10 border border-accent/20 p-4 space-y-3">
+                  <p className="text-xs font-bold text-accent uppercase tracking-wider">Resumo do Ingresso</p>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-card/80 rounded-lg p-2.5 border border-border/30">
+                      <p className="text-lg font-bold text-foreground">
+                        {editForm.suggested_price ? `R$ ${parseFloat(editForm.suggested_price).toFixed(2)}` : '—'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">por acesso</p>
+                    </div>
+                    <div className="bg-card/80 rounded-lg p-2.5 border border-border/30">
+                      <p className="text-lg font-bold text-foreground">{editForm.monthly_access_limit || '—'}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{parseInt(editForm.monthly_access_limit) === 1 ? 'acesso/mês' : 'acessos/mês'}</p>
+                    </div>
+                    <div className="bg-card/80 rounded-lg p-2.5 border border-border/30">
+                      <p className="text-lg font-bold text-foreground">{editForm.max_guests || '—'}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{parseInt(editForm.max_guests) === 1 ? 'pessoa' : 'pessoas'}</p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center leading-relaxed">
+                    Cada comprador terá direito a <strong className="text-foreground">{editForm.monthly_access_limit || '—'} {parseInt(editForm.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</strong> por mês, 
+                    para até <strong className="text-foreground">{editForm.max_guests || '—'} {parseInt(editForm.max_guests) === 1 ? 'pessoa' : 'pessoas'}</strong> por entrada.
+                  </p>
                 </div>
               </div>
             )}
