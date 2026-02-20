@@ -1,9 +1,11 @@
 import { motion } from "framer-motion";
 import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 interface PropertyCardProps {
+  id?: string;
   image: string;
   title: string;
   resort: string;
@@ -24,6 +26,7 @@ const typeLabels = { aluguel: "Aluguel", venda: "Venda", ingresso: "Ingresso" };
 const priceLabels = { aluguel: "/semana", venda: "", ingresso: "/acesso" };
 
 const PropertyCard = ({
+  id,
   image,
   title,
   resort,
@@ -42,6 +45,9 @@ const PropertyCard = ({
   const isPremium = boostPlan === "premium";
   const isDestaque = boostPlan === "destaque";
 
+  const Wrapper = id ? Link : "div";
+  const wrapperProps = id ? { to: `/anuncio/${id}` } : {};
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -50,6 +56,7 @@ const PropertyCard = ({
       transition={{ duration: 0.4, delay: index * 0.05 }}
       className="group cursor-pointer"
     >
+      <Wrapper {...(wrapperProps as any)} className="block">
       {/* Image */}
       <div className="relative aspect-[4/3] rounded-xl overflow-hidden mb-3">
         <img
@@ -145,6 +152,7 @@ const PropertyCard = ({
           <span className="text-sm text-muted-foreground">{priceLabels[type]}</span>
         </p>
       </div>
+      </Wrapper>
     </motion.div>
   );
 };
