@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap } from "lucide-react";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap, Video, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import CotaImageManager from "@/components/CotaImageManager";
@@ -235,8 +235,21 @@ const CotasPage = () => {
       description: cota.description || "",
       monthly_access_limit: String(cota.monthly_access_limit || 2),
       suggested_price: cota.suggested_price ? String(cota.suggested_price) : "",
+      virtual_tour_url: cota.virtual_tour_url || "",
     });
     setEditDialogOpen(true);
+  };
+
+  const handleSaveTourUrl = async () => {
+    if (!selectedCota) return;
+    const { error } = await supabase.from("cotas").update({ virtual_tour_url: tourUrl || null }).eq("id", selectedCota.id);
+    if (error) {
+      toast.error("Erro ao salvar tour: " + error.message);
+    } else {
+      toast.success("Tour virtual salvo!");
+      setTourDialogOpen(false);
+      fetchData();
+    }
   };
 
   const [editForm, setEditForm] = useState({
@@ -247,7 +260,10 @@ const CotasPage = () => {
     description: "",
     monthly_access_limit: "2",
     suggested_price: "",
+    virtual_tour_url: "",
   });
+  const [tourDialogOpen, setTourDialogOpen] = useState(false);
+  const [tourUrl, setTourUrl] = useState("");
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,6 +274,7 @@ const CotasPage = () => {
       bedrooms: parseInt(editForm.bedrooms),
       max_guests: parseInt(editForm.max_guests),
       description: editForm.description || null,
+      virtual_tour_url: editForm.virtual_tour_url || null,
     };
     if (selectedCota.cota_type === "ingresso") {
       updateData.monthly_access_limit = parseInt(editForm.monthly_access_limit) || 2;
@@ -373,6 +390,10 @@ const CotasPage = () => {
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setTourUrl(cota.virtual_tour_url || ""); setTourDialogOpen(true); }}>
+                    <Video className="mr-2 h-4 w-4" />
+                    {cota.virtual_tour_url ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
                     <Megaphone className="mr-2 h-4 w-4" />
                     Criar Anúncio
@@ -441,6 +462,16 @@ const CotasPage = () => {
           
           {cota.description && (
             <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
+          )}
+
+          {/* Virtual Tour badge */}
+          {cota.virtual_tour_url && (
+            <div className="flex items-center gap-1.5 mt-2">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-accent bg-accent/10 border border-accent/20 px-2 py-0.5 rounded-full">
+                <Video className="h-3 w-3" />
+                Tour Virtual Disponível
+              </span>
+            </div>
           )}
 
           {/* Listing status indicator */}
@@ -1080,6 +1111,19 @@ const CotasPage = () => {
               <Label>Descrição</Label>
               <Textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
             </div>
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Video className="h-4 w-4 text-accent" />
+                Link do Tour Virtual (opcional)
+              </Label>
+              <Input
+                value={editForm.virtual_tour_url}
+                onChange={(e) => setEditForm({ ...editForm, virtual_tour_url: e.target.value })}
+                placeholder="Ex: https://matterport.com/... ou https://youtu.be/..."
+                type="url"
+              />
+              <p className="text-[11px] text-muted-foreground">Cole um link de Matterport, YouTube 360°, Google Tour ou qualquer tour virtual externo.</p>
+            </div>
             <Button type="submit" variant="gold" className="w-full">Salvar Alterações</Button>
           </form>
         </DialogContent>
@@ -1102,6 +1146,61 @@ const CotasPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Dialog para adicionar/editar tour virtual */}
+      <Dialog open={tourDialogOpen} onOpenChange={setTourDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Video className="h-5 w-5 text-accent" />
+              Tour Virtual — {selectedCota?.resorts?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Cole o link do tour virtual. Suportamos links de <strong>Matterport</strong>, <strong>YouTube 360°</strong>, <strong>Google Tour Creator</strong>, Kuula, Roundme e qualquer URL de iframe externo.
+            </p>
+            <div className="space-y-2">
+              <Label>URL do Tour Virtual</Label>
+              <Input
+                value={tourUrl}
+                onChange={(e) => setTourUrl(e.target.value)}
+                placeholder="https://my.matterport.com/show/?m=..."
+                type="url"
+              />
+            </div>
+            {tourUrl && (
+              <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
+                <iframe
+                  src={tourUrl}
+                  className="w-full h-full"
+                  allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
+                  allowFullScreen
+                  title="Pré-visualização do Tour Virtual"
+                />
+              </div>
+            )}
+            {tourUrl && (
+              <a href={tourUrl} target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-1 text-xs text-accent hover:underline">
+                <ExternalLink className="h-3 w-3" />
+                Abrir link em nova aba
+              </a>
+            )}
+            <div className="flex gap-2 pt-2">
+              {tourUrl && (
+                <Button variant="outline" className="flex-1 text-destructive border-destructive/30 hover:bg-destructive/5"
+                  onClick={() => setTourUrl("")}>
+                  Remover Tour
+                </Button>
+              )}
+              <Button variant="gold" className="flex-1" onClick={handleSaveTourUrl}>
+                {tourUrl ? "Salvar Tour" : "Salvar (sem tour)"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog para gerenciar fotos */}
       <Dialog open={imagesDialogOpen} onOpenChange={setImagesDialogOpen}>

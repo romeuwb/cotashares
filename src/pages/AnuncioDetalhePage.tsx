@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MapPin, BedDouble, Users, Star, ChevronLeft, ChevronRight, Shield, Calendar, MessageSquare, Send } from "lucide-react";
+import { MapPin, BedDouble, Users, Star, ChevronLeft, ChevronRight, Shield, Calendar, MessageSquare, Send, Video, ExternalLink, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import resort1 from "@/assets/resort-1.jpg";
@@ -29,6 +29,7 @@ const AnuncioDetalhePage = () => {
   const [proposalAmount, setProposalAmount] = useState("");
   const [proposalMessage, setProposalMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
     const fetch = async () => {
@@ -153,6 +154,17 @@ const AnuncioDetalhePage = () => {
             <Badge className="absolute top-4 left-4 bg-card/90 text-foreground backdrop-blur-sm border-0 shadow-sm">
               {typeLabels[listing.type as keyof typeof typeLabels]}
             </Badge>
+
+            {/* Virtual Tour badge */}
+            {cota?.virtual_tour_url && (
+              <button
+                onClick={() => setTourOpen(true)}
+                className="absolute top-4 right-4 flex items-center gap-1.5 bg-primary/90 hover:bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-full shadow-md backdrop-blur-sm transition-colors"
+              >
+                <Video className="h-3.5 w-3.5" />
+                Tour Virtual 360°
+              </button>
+            )}
           </div>
 
           {/* Content Grid */}
@@ -291,6 +303,39 @@ const AnuncioDetalhePage = () => {
           </div>
         </div>
       </main>
+
+      {/* Virtual Tour Modal */}
+      {tourOpen && cota?.virtual_tour_url && (
+        <div className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4" onClick={() => setTourOpen(false)}>
+          <div className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <div className="flex items-center gap-2">
+                <Video className="h-4 w-4 text-accent" />
+                <span className="font-semibold text-sm text-foreground">Tour Virtual — {resort?.name}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <a href={cota.virtual_tour_url} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Abrir em nova aba
+                </a>
+                <button onClick={() => setTourOpen(false)} className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="aspect-video w-full bg-muted">
+              <iframe
+                src={cota.virtual_tour_url}
+                className="w-full h-full"
+                allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
+                allowFullScreen
+                title="Tour Virtual"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

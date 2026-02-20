@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket } from "lucide-react";
+import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket, Video } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ interface PropertyCardProps {
   index?: number;
   boostPlan?: "basico" | "destaque" | "premium" | null;
   quantity?: number;
+  hasVirtualTour?: boolean;
 }
 
 const tierLabels = { diamante: "Diamante", ouro: "Ouro", prata: "Prata" };
@@ -40,6 +41,7 @@ const PropertyCard = ({
   index = 0,
   boostPlan,
   quantity,
+  hasVirtualTour,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
   const isPremium = boostPlan === "premium";
@@ -97,6 +99,12 @@ const PropertyCard = ({
           {type === "ingresso" && quantity && (
             <span className="bg-accent/90 text-accent-foreground text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
               {quantity} disp.
+            </span>
+          )}
+          {hasVirtualTour && (
+            <span className="bg-primary/90 text-primary-foreground text-[10px] font-bold px-2 py-1 rounded-full shadow-sm flex items-center gap-1">
+              <Video className="h-3 w-3" />
+              Tour 360°
             </span>
           )}
         </div>

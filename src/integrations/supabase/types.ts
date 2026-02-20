@@ -64,6 +64,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at: string
+          virtual_tour_url: string | null
         }
         Insert: {
           bedrooms?: number
@@ -82,6 +83,7 @@ export type Database = {
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at?: string
+          virtual_tour_url?: string | null
         }
         Update: {
           bedrooms?: number
@@ -100,6 +102,7 @@ export type Database = {
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number?: string
           updated_at?: string
+          virtual_tour_url?: string | null
         }
         Relationships: [
           {
