@@ -18,11 +18,11 @@ export const useProfileComplete = () => {
     const check = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("cpf, phone")
+        .select("cpf, phone, address_zip, address_city")
         .eq("user_id", user.id)
         .single();
 
-      setIsComplete(!!(data?.cpf && data?.phone));
+      setIsComplete(!!(data?.cpf && data?.phone && data?.address_zip && data?.address_city));
       setLoading(false);
     };
 
