@@ -33,6 +33,7 @@ const CotasPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [cotas, setCotas] = useState<any[]>([]);
+  const [cotaListings, setCotaListings] = useState<Record<string, any>>({});
   const [resorts, setResorts] = useState<any[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<DialogStep>("choose-type");
@@ -66,12 +67,21 @@ const CotasPage = () => {
 
   const fetchData = async () => {
     if (!user) return;
-    const [cotasRes, resortsRes] = await Promise.all([
+    const [cotasRes, resortsRes, listingsRes] = await Promise.all([
       supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id),
       supabase.from("resorts").select("*").order("name"),
+      supabase.from("listings").select("id, cota_id, status, is_active, type, price").eq("seller_id", user.id),
     ]);
     setCotas(cotasRes.data || []);
     setResorts(resortsRes.data || []);
+    // Map listings by cota_id (latest one per cota)
+    const listingMap: Record<string, any> = {};
+    (listingsRes.data || []).forEach((l: any) => {
+      if (!listingMap[l.cota_id] || l.status === 'pendente' || l.status === 'aprovado') {
+        listingMap[l.cota_id] = l;
+      }
+    });
+    setCotaListings(listingMap);
   };
 
   useEffect(() => {
@@ -433,7 +443,37 @@ const CotasPage = () => {
             <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
           )}
 
-          <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
+          {/* Listing status indicator */}
+          {(() => {
+            const listing = cotaListings[cota.id];
+            if (!listing) return (
+              <div className="flex items-center gap-1.5 mt-3 p-2 rounded-lg bg-muted/50 border border-border/30">
+                <Megaphone className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-[11px] text-muted-foreground">Sem anúncio — </span>
+                <button type="button" onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)} className="text-[11px] text-accent font-semibold hover:underline">
+                  Criar anúncio
+                </button>
+              </div>
+            );
+            const statusColors: Record<string, string> = {
+              pendente: "text-gold bg-gold/10 border-gold/20",
+              aprovado: "text-accent bg-accent/10 border-accent/20",
+              rejeitado: "text-destructive bg-destructive/10 border-destructive/20",
+            };
+            const statusLabels: Record<string, string> = {
+              pendente: "⏳ Anúncio aguardando aprovação",
+              aprovado: "✅ Anúncio aprovado e visível",
+              rejeitado: "❌ Anúncio rejeitado",
+            };
+            return (
+              <div className={cn("flex items-center gap-1.5 mt-3 p-2 rounded-lg border", statusColors[listing.status] || "")}>
+                <Megaphone className="h-3.5 w-3.5 shrink-0" />
+                <span className="text-[11px] font-medium">{statusLabels[listing.status] || listing.status}</span>
+              </div>
+            );
+          })()}
+
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
             <span className={cn("text-xs font-semibold uppercase tracking-wide", cota.is_active ? "text-accent" : "text-muted-foreground")}>
               {cota.is_active ? "● Ativa" : "○ Desativada"}
             </span>

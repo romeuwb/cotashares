@@ -11,15 +11,25 @@ const AdminModeracaoPage = () => {
   const [pendingDocs, setPendingDocs] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchData = async () => {
       const [listingsRes, docsRes] = await Promise.all([
-        supabase.from("listings").select("*, cotas(*, resorts(*)), profiles!listings_seller_id_fkey(full_name)").eq("status", "pendente"),
-        supabase.from("documents").select("*, profiles!documents_user_id_fkey(full_name)").eq("status", "pendente"),
+        supabase.from("listings").select("*, cotas(*, resorts(*))").eq("status", "pendente"),
+        supabase.from("documents").select("*").eq("status", "pendente"),
       ]);
-      setPendingListings(listingsRes.data || []);
+      
+      // Fetch seller profiles separately
+      const listings = listingsRes.data || [];
+      if (listings.length > 0) {
+        const sellerIds = [...new Set(listings.map((l: any) => l.seller_id))];
+        const { data: profiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", sellerIds);
+        const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.user_id, p.full_name]));
+        listings.forEach((l: any) => { l.seller_name = profileMap[l.seller_id] || "Desconhecido"; });
+      }
+      
+      setPendingListings(listings);
       setPendingDocs(docsRes.data || []);
     };
-    fetch();
+    fetchData();
   }, []);
 
   const updateListingStatus = async (id: string, status: string) => {
@@ -56,10 +66,14 @@ const AdminModeracaoPage = () => {
                 {pendingListings.map((l) => (
                   <div key={l.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
                     <div>
-                      <p className="font-medium text-foreground">{l.cotas?.resorts?.name} - Unidade {l.cotas?.unit_number}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {l.type === "aluguel" ? "Aluguel" : "Venda"} · R$ {Number(l.price).toLocaleString("pt-BR")}
+                      <p className="font-medium text-foreground">
+                        {l.cotas?.resorts?.name} — {l.cotas?.cota_type === 'ingresso' ? l.cotas?.unit_number : `Unidade ${l.cotas?.unit_number}`}
                       </p>
+                      <p className="text-sm text-muted-foreground">
+                        {l.type === "aluguel" ? "Aluguel" : l.type === "ingresso" ? "Ingresso / Acesso" : "Venda"} · R$ {Number(l.price).toLocaleString("pt-BR")}
+                        {l.type === "ingresso" && l.quantity ? ` · ${l.quantity} ingresso(s)` : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Vendedor: {l.seller_name || "Desconhecido"}</p>
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="gold" onClick={() => updateListingStatus(l.id, "aprovado")}>
