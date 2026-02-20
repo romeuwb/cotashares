@@ -54,6 +54,7 @@ const CotasPage = () => {
     max_guests: "2",
     description: "",
     monthly_access_limit: "2",
+    suggested_price: "",
   });
   const [resortForm, setResortForm] = useState({
     name: "",
@@ -132,7 +133,7 @@ const CotasPage = () => {
   const handleOpenDialog = () => {
     setDialogStep("choose-type");
     setSelectedCotaType("hospedagem");
-    setForm({ resort_id: "", unit_number: "", tier: "prata", bedrooms: "1", max_guests: "2", description: "", monthly_access_limit: "2" });
+    setForm({ resort_id: "", unit_number: "", tier: "prata", bedrooms: "1", max_guests: "2", description: "", monthly_access_limit: "2", suggested_price: "" });
     setDialogOpen(true);
   };
 
@@ -197,6 +198,7 @@ const CotasPage = () => {
       insertData.monthly_access_limit = parseInt(form.monthly_access_limit) || 2;
       insertData.monthly_uses = 0;
       insertData.month_reset_date = new Date().toISOString().slice(0, 10);
+      insertData.suggested_price = form.suggested_price ? parseFloat(form.suggested_price) : null;
     }
 
     const { error } = await supabase.from("cotas").insert([insertData]);
@@ -385,9 +387,15 @@ const CotasPage = () => {
               </span>
             </div>
           ) : (
-            <div className="space-y-2 mb-3">
+          <div className="space-y-2 mb-3">
+              {cota.suggested_price && (
+                <div className="flex items-center justify-between text-sm mb-1">
+                  <span className="text-muted-foreground">Valor/acesso</span>
+                  <span className="font-bold text-accent">R$ {Number(cota.suggested_price).toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Acessos este mês</span>
+                <span className="text-muted-foreground">Uso mensal</span>
                 <span className="font-semibold text-foreground">
                   {cota.monthly_uses || 0}/{cota.monthly_access_limit || '∞'}
                 </span>
@@ -398,6 +406,10 @@ const CotasPage = () => {
                   className="h-2"
                 />
               )}
+              <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Users className="h-3 w-3" />
+                <span>{cota.max_guests} {cota.max_guests === 1 ? 'pessoa' : 'pessoas'} por acesso</span>
+              </div>
               {cota.monthly_uses >= (cota.monthly_access_limit || Infinity) && (
                 <p className="text-[11px] text-destructive font-medium">
                   ⚠ Limite mensal atingido — reativa automaticamente no próximo mês
@@ -770,14 +782,36 @@ const CotasPage = () => {
                   )}
 
                   {selectedCotaType === "ingresso" && (
-                    <div className="space-y-4 p-4 rounded-xl bg-accent/5 border border-accent/20">
-                      <div className="flex items-center gap-2 text-accent">
-                        <Ticket className="h-4 w-4" />
-                        <span className="text-sm font-semibold">Controle de Acessos</span>
+                    <div className="space-y-5 p-5 rounded-2xl bg-accent/5 border-2 border-accent/25">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-accent/15 flex items-center justify-center">
+                          <Ticket className="h-4 w-4 text-accent" />
+                        </div>
+                        <div>
+                          <span className="text-sm font-bold text-foreground">Detalhes do Ingresso</span>
+                          <p className="text-[11px] text-muted-foreground">Configure o valor, quantidade de acessos e capacidade</p>
+                        </div>
                       </div>
+
+                      {/* Valor do ingresso */}
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold">Valor por acesso (R$) *</Label>
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          placeholder="Ex: 150.00"
+                          value={form.suggested_price}
+                          onChange={(e) => setForm({ ...form, suggested_price: e.target.value })}
+                          required
+                          className="text-lg font-bold"
+                        />
+                        <p className="text-[11px] text-muted-foreground">Preço sugerido para cada acesso vendido no marketplace</p>
+                      </div>
+
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
-                          <Label>Acessos por mês</Label>
+                          <Label className="text-sm font-semibold">Acessos por mês *</Label>
                           <Input
                             type="number"
                             min="1"
@@ -785,17 +819,44 @@ const CotasPage = () => {
                             onChange={(e) => setForm({ ...form, monthly_access_limit: e.target.value })}
                             required
                           />
-                          <p className="text-[11px] text-muted-foreground">Quantidade de acessos disponíveis por mês</p>
+                          <p className="text-[11px] text-muted-foreground">Quantas vezes o acesso pode ser usado por mês</p>
                         </div>
                         <div className="space-y-2">
-                          <Label>Capacidade</Label>
-                          <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
-                          <p className="text-[11px] text-muted-foreground">Pessoas por acesso</p>
+                          <Label className="text-sm font-semibold">Pessoas por acesso *</Label>
+                          <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} required />
+                          <p className="text-[11px] text-muted-foreground">Quantas pessoas podem entrar em cada uso</p>
                         </div>
                       </div>
-                      <p className="text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-2">
-                        💡 Quando todos os acessos do mês forem utilizados, a cota será desativada automaticamente até o próximo mês ou até você reativá-la manualmente.
-                      </p>
+
+                      {/* Resumo visual claro */}
+                      <div className="rounded-xl bg-gradient-to-br from-accent/10 to-gold/10 border border-accent/20 p-4 space-y-3">
+                        <p className="text-xs font-bold text-accent uppercase tracking-wider">Resumo do Ingresso</p>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="bg-card/80 rounded-lg p-3 border border-border/30">
+                            <p className="text-xl font-bold text-foreground">
+                              {form.suggested_price ? `R$ ${parseFloat(form.suggested_price).toFixed(2)}` : '—'}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground mt-1">por acesso</p>
+                          </div>
+                          <div className="bg-card/80 rounded-lg p-3 border border-border/30">
+                            <p className="text-xl font-bold text-foreground">{form.monthly_access_limit || '—'}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">{parseInt(form.monthly_access_limit) === 1 ? 'acesso/mês' : 'acessos/mês'}</p>
+                          </div>
+                          <div className="bg-card/80 rounded-lg p-3 border border-border/30">
+                            <p className="text-xl font-bold text-foreground">{form.max_guests || '—'}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">{parseInt(form.max_guests) === 1 ? 'pessoa' : 'pessoas'}</p>
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground text-center leading-relaxed">
+                          Cada comprador terá direito a <strong className="text-foreground">{form.monthly_access_limit || '—'} {parseInt(form.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</strong> por mês, 
+                          para até <strong className="text-foreground">{form.max_guests || '—'} {parseInt(form.max_guests) === 1 ? 'pessoa' : 'pessoas'}</strong> por entrada.
+                        </p>
+                      </div>
+
+                      <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
+                        <span className="text-base leading-none">💡</span>
+                        <span>Quando todos os acessos do mês forem utilizados, a cota será <strong>desativada automaticamente</strong> até o próximo mês ou até você reativá-la manualmente.</span>
+                      </div>
                     </div>
                   )}
 
