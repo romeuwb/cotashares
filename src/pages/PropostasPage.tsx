@@ -34,16 +34,39 @@ const PropostasPage = () => {
 
   useEffect(() => {
     if (!user) return;
-    const fetch = async () => {
-      const { data } = await supabase
+    const fetchProposals = async () => {
+      const { data: proposalsData } = await supabase
         .from("proposals")
-        .select("*, listings(*, cotas(*, resorts(*))), profiles!proposals_buyer_id_fkey(full_name)")
+        .select("*, listings(*, cotas(*, resorts(*)))")
         .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
         .order("created_at", { ascending: false });
-      setProposals(data || []);
+
+      if (!proposalsData || proposalsData.length === 0) {
+        setProposals([]);
+        setLoading(false);
+        return;
+      }
+
+      // Fetch buyer profiles separately (proposals.buyer_id → profiles.user_id)
+      const buyerIds = [...new Set(proposalsData.map((p) => p.buyer_id))];
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("user_id, full_name, cpf, phone")
+        .in("user_id", buyerIds);
+
+      const profilesMap = Object.fromEntries(
+        (profilesData || []).map((p) => [p.user_id, p])
+      );
+
+      const enriched = proposalsData.map((p) => ({
+        ...p,
+        profiles: profilesMap[p.buyer_id] || null,
+      }));
+
+      setProposals(enriched);
       setLoading(false);
     };
-    fetch();
+    fetchProposals();
   }, [user]);
 
   const handleAccept = async (proposal: any) => {
