@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
@@ -31,13 +32,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
           setTimeout(() => fetchRoles(session.user.id), 0);
         } else {
           setRoles([]);
+        }
+        if (event === "SIGNED_IN" && session?.user?.email_confirmed_at) {
+          // Check if this is a fresh email confirmation (user landed from verification link)
+          const confirmedAt = new Date(session.user.email_confirmed_at).getTime();
+          const now = Date.now();
+          if (now - confirmedAt < 60000) {
+            toast.success("E-mail confirmado com sucesso! Bem-vindo ao CotaShare.");
+          }
         }
         setLoading(false);
       }
@@ -56,12 +65,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
+    const redirectUrl = import.meta.env.PROD 
+      ? "https://cotashares.lovable.app" 
+      : window.location.origin;
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: redirectUrl,
       },
     });
     return { error };
