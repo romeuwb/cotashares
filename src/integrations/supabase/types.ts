@@ -60,6 +60,7 @@ export type Database = {
           monthly_uses: number
           owner_id: string
           resort_id: string
+          suggested_price: number | null
           tier: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at: string
@@ -77,6 +78,7 @@ export type Database = {
           monthly_uses?: number
           owner_id: string
           resort_id: string
+          suggested_price?: number | null
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at?: string
@@ -94,6 +96,7 @@ export type Database = {
           monthly_uses?: number
           owner_id?: string
           resort_id?: string
+          suggested_price?: number | null
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number?: string
           updated_at?: string
