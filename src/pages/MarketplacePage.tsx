@@ -5,19 +5,51 @@ import Footer from "@/components/Footer";
 import PropertyCard from "@/components/PropertyCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, SlidersHorizontal, MapPin, Sparkles } from "lucide-react";
+import { Search, SlidersHorizontal, MapPin, Navigation } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import resort1 from "@/assets/resort-1.jpg";
 import resort2 from "@/assets/resort-2.jpg";
 import resort3 from "@/assets/resort-3.jpg";
 
 const resortImages = [resort1, resort2, resort3];
 
+function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 const MarketplacePage = () => {
   const [listings, setListings] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("todos");
   const [loading, setLoading] = useState(true);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "granted" | "denied">("idle");
+
+  // Request geolocation
+  useEffect(() => {
+    setLocationStatus("loading");
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setLocationStatus("granted");
+        },
+        () => {
+          setLocationStatus("denied");
+        },
+        { timeout: 8000 }
+      );
+    } else {
+      setLocationStatus("denied");
+    }
+  }, []);
 
   useEffect(() => {
     const fetchListings = async () => {
@@ -47,15 +79,15 @@ const MarketplacePage = () => {
 
   const showMock = !loading && filtered.length === 0;
   const mockData = [
-    { image: resort1, title: "Suíte Premium Frente Mar", resort: "Beach Park Living", location: "Aquiraz, CE", tier: "diamante" as const, type: "aluguel" as const, price: "R$ 3.200", guests: 6, bedrooms: 2, rating: 4.9 },
-    { image: resort2, title: "Chalé Montanha Encantada", resort: "Campos do Jordão Resort", location: "Campos do Jordão, SP", tier: "ouro" as const, type: "venda" as const, price: "R$ 85.000", guests: 4, bedrooms: 1, rating: 4.7 },
-    { image: resort3, title: "Flat Skyline Deluxe", resort: "Wyndham São Paulo", location: "São Paulo, SP", tier: "prata" as const, type: "aluguel" as const, price: "R$ 1.800", guests: 2, bedrooms: 1, rating: 4.5 },
-    { image: resort1, title: "Villa Tropical Paradise", resort: "Costão do Santinho", location: "Florianópolis, SC", tier: "diamante" as const, type: "venda" as const, price: "R$ 120.000", guests: 8, bedrooms: 3, rating: 4.8 },
-    { image: resort2, title: "Loft Serrano Premium", resort: "Hot Springs Resort", location: "Caldas Novas, GO", tier: "ouro" as const, type: "aluguel" as const, price: "R$ 2.400", guests: 4, bedrooms: 2, rating: 4.6 },
-    { image: resort3, title: "Penthouse Vista Mar", resort: "Salinas Maragogi", location: "Maragogi, AL", tier: "diamante" as const, type: "venda" as const, price: "R$ 150.000", guests: 6, bedrooms: 2, rating: 4.9 },
+    { image: resort1, title: "Suíte Premium Frente Mar", resort: "Beach Park Living", location: "Aquiraz, CE", tier: "diamante" as const, type: "aluguel" as const, price: "R$ 3.200", guests: 6, bedrooms: 2, rating: 4.9, lat: -3.831, lng: -38.393 },
+    { image: resort2, title: "Chalé Montanha Encantada", resort: "Campos do Jordão Resort", location: "Campos do Jordão, SP", tier: "ouro" as const, type: "venda" as const, price: "R$ 85.000", guests: 4, bedrooms: 1, rating: 4.7, lat: -22.739, lng: -45.591 },
+    { image: resort3, title: "Flat Skyline Deluxe", resort: "Wyndham São Paulo", location: "São Paulo, SP", tier: "prata" as const, type: "aluguel" as const, price: "R$ 1.800", guests: 2, bedrooms: 1, rating: 4.5, lat: -23.550, lng: -46.633 },
+    { image: resort1, title: "Villa Tropical Paradise", resort: "Costão do Santinho", location: "Florianópolis, SC", tier: "diamante" as const, type: "venda" as const, price: "R$ 120.000", guests: 8, bedrooms: 3, rating: 4.8, lat: -27.463, lng: -48.393 },
+    { image: resort2, title: "Loft Serrano Premium", resort: "Hot Springs Resort", location: "Caldas Novas, GO", tier: "ouro" as const, type: "aluguel" as const, price: "R$ 2.400", guests: 4, bedrooms: 2, rating: 4.6, lat: -17.742, lng: -48.625 },
+    { image: resort3, title: "Penthouse Vista Mar", resort: "Salinas Maragogi", location: "Maragogi, AL", tier: "diamante" as const, type: "venda" as const, price: "R$ 150.000", guests: 6, bedrooms: 2, rating: 4.9, lat: -9.012, lng: -35.222 },
   ];
 
-  const displayData = showMock ? mockData : filtered.map((listing, i) => ({
+  const mapItem = (listing: any, i: number) => ({
     image: resortImages[i % 3],
     title: listing.cotas?.unit_number || "Unidade",
     resort: listing.cotas?.resorts?.name || "Resort",
@@ -66,7 +98,26 @@ const MarketplacePage = () => {
     guests: listing.cotas?.max_guests || 2,
     bedrooms: listing.cotas?.bedrooms || 1,
     rating: 4.5,
-  }));
+    lat: listing.cotas?.resorts?.latitude,
+    lng: listing.cotas?.resorts?.longitude,
+  });
+
+  const rawDisplayData = showMock ? mockData : filtered.map(mapItem);
+
+  // Sort by distance if geolocation available
+  const displayData = userLocation
+    ? [...rawDisplayData].sort((a, b) => {
+        const distA = a.lat && a.lng ? haversineDistance(userLocation.lat, userLocation.lng, a.lat, a.lng) : Infinity;
+        const distB = b.lat && b.lng ? haversineDistance(userLocation.lat, userLocation.lng, b.lat, b.lng) : Infinity;
+        return distA - distB;
+      })
+    : rawDisplayData;
+
+  const getDistanceLabel = (lat?: number, lng?: number) => {
+    if (!userLocation || !lat || !lng) return null;
+    const dist = haversineDistance(userLocation.lat, userLocation.lng, lat, lng);
+    return dist < 1 ? "< 1 km" : `${Math.round(dist)} km`;
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -140,13 +191,35 @@ const MarketplacePage = () => {
               <MapPin className="h-3.5 w-3.5 text-accent" />
               <span className="font-medium text-foreground">{displayData.length}</span> cotas disponíveis
             </p>
+            {locationStatus === "granted" && (
+              <p className="text-xs text-accent flex items-center gap-1">
+                <Navigation className="h-3 w-3" />
+                Ordenado por proximidade
+              </p>
+            )}
+            {locationStatus === "denied" && (
+              <p className="text-xs text-muted-foreground">
+                Ative a localização para ver os mais próximos
+              </p>
+            )}
           </div>
 
           {/* Listings Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {displayData.map((item, i) => (
-              <PropertyCard key={i} {...(item as any)} index={i} />
-            ))}
+            {displayData.map((item, i) => {
+              const distLabel = getDistanceLabel((item as any).lat, (item as any).lng);
+              return (
+                <div key={i} className="relative">
+                  {distLabel && (
+                    <div className="absolute top-3 left-3 z-20 bg-primary/80 backdrop-blur-sm text-primary-foreground text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <Navigation className="h-2.5 w-2.5" />
+                      {distLabel}
+                    </div>
+                  )}
+                  <PropertyCard {...(item as any)} index={i} />
+                </div>
+              );
+            })}
           </div>
         </div>
       </main>
