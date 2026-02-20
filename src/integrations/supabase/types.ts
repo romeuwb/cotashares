@@ -222,6 +222,7 @@ export type Database = {
           plan_id: string | null
           price: number
           quantity: number | null
+          rental_period: string | null
           seller_id: string
           status: Database["public"]["Enums"]["listing_status"]
           type: Database["public"]["Enums"]["listing_type"]
@@ -244,6 +245,7 @@ export type Database = {
           plan_id?: string | null
           price: number
           quantity?: number | null
+          rental_period?: string | null
           seller_id: string
           status?: Database["public"]["Enums"]["listing_status"]
           type: Database["public"]["Enums"]["listing_type"]
@@ -266,6 +268,7 @@ export type Database = {
           plan_id?: string | null
           price?: number
           quantity?: number | null
+          rental_period?: string | null
           seller_id?: string
           status?: Database["public"]["Enums"]["listing_status"]
           type?: Database["public"]["Enums"]["listing_type"]

@@ -1,0 +1,1 @@
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS rental_period text DEFAULT 'semana' CHECK (rental_period IN ('diaria', 'semana', 'quinzena', 'mes'));
