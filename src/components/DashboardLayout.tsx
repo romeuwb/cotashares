@@ -61,10 +61,10 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
       <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-primary transform transition-transform duration-200 md:relative md:translate-x-0",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}
+         className={cn(
+           "fixed inset-y-0 left-0 z-50 w-64 bg-primary transform transition-transform duration-200 md:relative md:translate-x-0 flex flex-col",
+           sidebarOpen ? "translate-x-0" : "-translate-x-full"
+         )}
       >
         <div className="flex items-center justify-between h-16 px-4 border-b border-primary-foreground/10">
           <Link to="/" className="font-display font-bold text-primary-foreground text-lg">
@@ -87,7 +87,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
         </div>
 
-        <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-12rem)]">
+        <nav className="p-3 space-y-1 overflow-y-auto flex-1">
           {navItems.map((item) => {
             const active = location.pathname === item.href;
             return (
@@ -109,7 +109,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-primary-foreground/10 space-y-1">
+        <div className="p-3 border-t border-primary-foreground/10 space-y-1 mt-auto">
           {isAdmin && (
             <button
               onClick={toggleMode}
