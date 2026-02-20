@@ -1,14 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Camera, X, ImagePlus, Loader2 } from "lucide-react";
+import { Camera, X, ImagePlus, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { getPlanRestrictions, PlanName } from "@/lib/planRestrictions";
 
 interface CotaImageManagerProps {
   cotaId: string;
   ownerId: string;
   currentUserId: string;
   compact?: boolean;
+  planName?: PlanName;
 }
 
 interface CotaImage {
@@ -17,7 +19,7 @@ interface CotaImage {
   is_primary: boolean;
 }
 
-const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: CotaImageManagerProps) => {
+const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false, planName = "basico" }: CotaImageManagerProps) => {
   const [images, setImages] = useState<CotaImage[]>([]);
   const [uploading, setUploading] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -25,6 +27,8 @@ const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: C
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isOwner = currentUserId === ownerId;
+  const restrictions = getPlanRestrictions(planName);
+  const canAddMore = restrictions.maxPhotos === -1 || images.length < restrictions.maxPhotos;
 
   useEffect(() => {
     fetchImages();
@@ -44,10 +48,20 @@ const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: C
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
+    // Check photo limit
+    const maxPhotos = restrictions.maxPhotos;
+    const available = maxPhotos === -1 ? files.length : Math.max(0, maxPhotos - images.length);
+    if (available === 0) {
+      toast.error(`Plano ${planName === "basico" ? "Básico" : planName} permite no máximo ${maxPhotos} foto${maxPhotos === 1 ? "" : "s"}. Faça upgrade para adicionar mais.`);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     setUploading(true);
     const newImages: CotaImage[] = [];
+    const limit = Math.min(files.length, available);
 
-    for (let i = 0; i < files.length; i++) {
+    for (let i = 0; i < limit; i++) {
       const file = files[i];
       if (!file.type.startsWith("image/")) {
         toast.error(`${file.name} não é uma imagem válida`);
@@ -155,6 +169,25 @@ const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: C
   // Full management mode
   return (
     <div className="space-y-3">
+      {/* Plan photo limit indicator */}
+      {isOwner && restrictions.maxPhotos !== -1 && (
+        <div className={cn(
+          "flex items-center gap-2 text-xs px-3 py-2 rounded-lg border",
+          images.length >= restrictions.maxPhotos
+            ? "bg-destructive/10 border-destructive/20 text-destructive"
+            : "bg-secondary/60 border-border/40 text-muted-foreground"
+        )}>
+          {images.length >= restrictions.maxPhotos
+            ? <Lock className="h-3.5 w-3.5 shrink-0" />
+            : <Camera className="h-3.5 w-3.5 shrink-0" />}
+          <span>
+            {images.length >= restrictions.maxPhotos
+              ? <>Limite atingido ({restrictions.maxPhotos} fotos — plano Básico). <strong className="text-foreground">Faça upgrade para adicionar mais.</strong></>
+              : <>{images.length}/{restrictions.maxPhotos} foto{restrictions.maxPhotos !== 1 ? "s" : ""} (plano Básico)</>}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-3 gap-2">
         {images.map((img, i) => (
           <div
@@ -192,7 +225,7 @@ const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: C
           </div>
         ))}
 
-        {isOwner && (
+        {isOwner && canAddMore && (
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
@@ -207,6 +240,13 @@ const CotaImageManager = ({ cotaId, ownerId, currentUserId, compact = false }: C
               </>
             )}
           </button>
+        )}
+
+        {isOwner && !canAddMore && (
+          <div className="aspect-square rounded-lg border-2 border-dashed border-border/30 flex flex-col items-center justify-center gap-1 text-muted-foreground/40 cursor-not-allowed">
+            <Lock className="h-5 w-5" />
+            <span className="text-[10px] text-center px-1">Upgrade para mais fotos</span>
+          </div>
         )}
       </div>
 

@@ -16,12 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap, Video, ExternalLink, Youtube, Camera, Loader2 } from "lucide-react";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap, Video, ExternalLink, Youtube, Camera, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import CotaImageManager from "@/components/CotaImageManager";
 import { cn } from "@/lib/utils";
 import { parseYouTubeUrl, isYouTubeUrl } from "@/lib/youtubeUtils";
+import { getPlanRestrictions } from "@/lib/planRestrictions";
 
 const ESTADOS_BR = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA",
@@ -72,11 +73,14 @@ const CotasPage = () => {
     const [cotasRes, resortsRes, listingsRes] = await Promise.all([
       supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id),
       supabase.from("resorts").select("*").order("name"),
-      supabase.from("listings").select("id, cota_id, status, is_active, type, price").eq("seller_id", user.id),
+      supabase
+        .from("listings")
+        .select("id, cota_id, status, is_active, type, price, plan_id, listing_plans(name)")
+        .eq("seller_id", user.id),
     ]);
     setCotas(cotasRes.data || []);
     setResorts(resortsRes.data || []);
-    // Map listings by cota_id (latest one per cota)
+    // Map listings by cota_id — prefer approved > pending
     const listingMap: Record<string, any> = {};
     (listingsRes.data || []).forEach((l: any) => {
       if (!listingMap[l.cota_id] || l.status === 'pendente' || l.status === 'aprovado') {
@@ -354,7 +358,12 @@ const CotasPage = () => {
   const hospedagemCotas = cotas.filter(c => c.cota_type !== 'ingresso');
   const ingressoCotas = cotas.filter(c => c.cota_type === 'ingresso');
 
-  const renderCotaCard = (cota: any) => (
+  const renderCotaCard = (cota: any) => {
+    const listing = cotaListings[cota.id];
+    const planName: string = listing?.listing_plans?.name || "basico";
+    const restrictions = getPlanRestrictions(planName);
+
+    return (
     <motion.div
       key={cota.id}
       initial={{ opacity: 0, y: 12 }}
@@ -375,7 +384,7 @@ const CotasPage = () => {
             : "bg-gradient-to-r from-primary via-navy-light to-primary"
         )} />
         
-        <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact />
+        <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact planName={planName} />
         
         <CardContent className="p-5">
           <div className="flex items-start justify-between mb-3">
@@ -406,17 +415,33 @@ const CotasPage = () => {
                   <DropdownMenuItem onClick={() => { setSelectedCota(cota); setImagesDialogOpen(true); }}>
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
+                    {restrictions.maxPhotos !== -1 && (
+                      <span className="ml-auto text-[10px] text-muted-foreground">máx {restrictions.maxPhotos}</span>
+                    )}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    setSelectedCota(cota);
-                    setTourUrl(cota.virtual_tour_url || "");
-                    setTourPhotoUrl(cota.virtual_tour_photo_url || "");
-                    const t = cota.virtual_tour_type;
-                    setTourTab(t === "photo360" ? "photo360" : t === "youtube" ? "youtube" : "link");
-                    setTourDialogOpen(true);
-                  }}>
+                  <DropdownMenuItem
+                    disabled={!restrictions.tourAllowed}
+                    onClick={() => {
+                      if (!restrictions.tourAllowed) return;
+                      setSelectedCota(cota);
+                      setTourUrl(cota.virtual_tour_url || "");
+                      setTourPhotoUrl(cota.virtual_tour_photo_url || "");
+                      const t = cota.virtual_tour_type;
+                      // default to first allowed tab
+                      const firstAllowed = restrictions.tourTypes[0] || "link";
+                      setTourTab(
+                        t === "photo360" && restrictions.tourTypes.includes("photo360") ? "photo360"
+                        : t === "youtube" && restrictions.tourTypes.includes("youtube") ? "youtube"
+                        : firstAllowed
+                      );
+                      setTourDialogOpen(true);
+                    }}
+                    className={!restrictions.tourAllowed ? "opacity-50 cursor-not-allowed" : ""}
+                  >
                     <Video className="mr-2 h-4 w-4" />
-                    {(cota.virtual_tour_url || cota.virtual_tour_photo_url) ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
+                    {!restrictions.tourAllowed
+                      ? "Tour Virtual (plano Básico não inclui)"
+                      : (cota.virtual_tour_url || cota.virtual_tour_photo_url) ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
                     <Megaphone className="mr-2 h-4 w-4" />
@@ -540,7 +565,8 @@ const CotasPage = () => {
         </CardContent>
       </Card>
     </motion.div>
-  );
+    );
+  };
 
   return (
     <DashboardLayout>
@@ -1181,97 +1207,127 @@ const CotasPage = () => {
             </DialogTitle>
           </DialogHeader>
 
-          <Tabs value={tourTab} onValueChange={(v) => setTourTab(v as any)} className="mt-2">
-            <TabsList className="w-full grid grid-cols-3">
-              <TabsTrigger value="link" className="flex items-center gap-1.5 text-xs">
-                <ExternalLink className="h-3.5 w-3.5" />
-                Link Externo
-              </TabsTrigger>
-              <TabsTrigger value="youtube" className="flex items-center gap-1.5 text-xs">
-                <Youtube className="h-3.5 w-3.5" />
-                YouTube
-              </TabsTrigger>
-              <TabsTrigger value="photo360" className="flex items-center gap-1.5 text-xs">
-                <Camera className="h-3.5 w-3.5" />
-                Foto 360°
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="link" className="space-y-3 mt-4">
-              <p className="text-sm text-muted-foreground">Cole o link de um tour profissional: <strong>Matterport</strong>, Google Tour Creator, Kuula, Roundme, etc.</p>
-              <div className="space-y-2">
-                <Label>URL do Tour</Label>
-                <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://my.matterport.com/show/?m=..." type="url" />
+          {/* Plan restriction info */}
+          {(() => {
+            const listing = selectedCota ? cotaListings[selectedCota.id] : null;
+            const planName: string = listing?.listing_plans?.name || "basico";
+            const r = getPlanRestrictions(planName);
+            if (!r.tourAllowed) return null;
+            const planLabels: Record<string, string> = { basico: "Básico", destaque: "Destaque", premium: "Premium" };
+            const missingYoutube = !r.tourTypes.includes("youtube");
+            return missingYoutube ? (
+              <div className="flex items-start gap-2 text-xs text-muted-foreground bg-secondary/50 border border-border/40 rounded-lg px-3 py-2.5">
+                <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                <span>Plano <strong className="text-foreground">{planLabels[planName]}</strong>: YouTube disponível apenas no plano <strong className="text-foreground">Premium</strong>.</span>
               </div>
-              {tourUrl && (
-                <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
-                  <iframe src={tourUrl} className="w-full h-full" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowFullScreen title="Prévia" />
-                </div>
-              )}
-            </TabsContent>
+            ) : null;
+          })()}
 
-            <TabsContent value="youtube" className="space-y-3 mt-4">
-              <p className="text-sm text-muted-foreground">Cole o link de um vídeo do <strong>YouTube</strong> — funciona com vídeos normais, 360° e Shorts. Grave direto pelo smartphone!</p>
-              <div className="space-y-2">
-                <Label>Link do YouTube</Label>
-                <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://youtu.be/... ou youtube.com/watch?v=..." type="url" />
-              </div>
-              {tourUrl && (() => {
-                const embedUrl = parseYouTubeUrl(tourUrl);
-                if (!embedUrl) return <p className="text-xs text-destructive">Link do YouTube inválido.</p>;
-                return (
-                  <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
-                    <iframe src={embedUrl} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title="Prévia YouTube" />
+          {(() => {
+            const listing = selectedCota ? cotaListings[selectedCota.id] : null;
+            const planName: string = listing?.listing_plans?.name || "basico";
+            const r = getPlanRestrictions(planName);
+            const tabCount = r.tourTypes.length;
+            return (
+              <Tabs value={tourTab} onValueChange={(v) => setTourTab(v as any)} className="mt-2">
+                <TabsList className={cn("w-full grid", tabCount === 3 ? "grid-cols-3" : "grid-cols-2")}>
+                  {r.tourTypes.includes("link") && (
+                    <TabsTrigger value="link" className="flex items-center gap-1.5 text-xs">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Link Externo
+                    </TabsTrigger>
+                  )}
+                  {r.tourTypes.includes("youtube") && (
+                    <TabsTrigger value="youtube" className="flex items-center gap-1.5 text-xs">
+                      <Youtube className="h-3.5 w-3.5" />
+                      YouTube
+                    </TabsTrigger>
+                  )}
+                  {r.tourTypes.includes("photo360") && (
+                    <TabsTrigger value="photo360" className="flex items-center gap-1.5 text-xs">
+                      <Camera className="h-3.5 w-3.5" />
+                      Foto 360°
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+
+                <TabsContent value="link" className="space-y-3 mt-4">
+                  <p className="text-sm text-muted-foreground">Cole o link de um tour profissional: <strong>Matterport</strong>, Google Tour Creator, Kuula, Roundme, etc.</p>
+                  <div className="space-y-2">
+                    <Label>URL do Tour</Label>
+                    <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://my.matterport.com/show/?m=..." type="url" />
                   </div>
-                );
-              })()}
-              <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
-                <span className="text-base leading-none">📱</span>
-                <span>No celular: YouTube → Compartilhar → copie o link → cole aqui.</span>
-              </div>
-            </TabsContent>
+                  {tourUrl && (
+                    <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
+                      <iframe src={tourUrl} className="w-full h-full" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowFullScreen title="Prévia" />
+                    </div>
+                  )}
+                </TabsContent>
 
-            <TabsContent value="photo360" className="space-y-3 mt-4">
-              <p className="text-sm text-muted-foreground">Envie uma foto panorâmica ou 360° tirada com câmera esférica ou o modo <strong>Panorâmica</strong> do smartphone.</p>
-              <input ref={tourPhotoInputRef} type="file" accept="image/*" className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file || !selectedCota) return;
-                  if (!file.type.startsWith("image/")) { toast.error("Selecione uma imagem válida"); return; }
-                  if (file.size > 20 * 1024 * 1024) { toast.error("A foto não pode exceder 20MB"); return; }
-                  setUploadingTourPhoto(true);
-                  const ext = file.name.split(".").pop();
-                  const fileName = `${selectedCota.id}/tour360-${Date.now()}.${ext}`;
-                  const { error: uploadErr } = await supabase.storage.from("cota-images").upload(fileName, file, { upsert: true });
-                  if (uploadErr) {
-                    toast.error("Erro ao enviar foto: " + uploadErr.message);
-                  } else {
-                    const { data: urlData } = supabase.storage.from("cota-images").getPublicUrl(fileName);
-                    setTourPhotoUrl(urlData.publicUrl);
-                    toast.success("Foto 360° carregada!");
-                  }
-                  setUploadingTourPhoto(false);
-                  if (tourPhotoInputRef.current) tourPhotoInputRef.current.value = "";
-                }}
-              />
-              <Button type="button" variant="outline" className="w-full gap-2"
-                onClick={() => tourPhotoInputRef.current?.click()} disabled={uploadingTourPhoto}>
-                {uploadingTourPhoto ? <><Loader2 className="h-4 w-4 animate-spin" />Enviando...</> : <><Camera className="h-4 w-4" />Selecionar foto do dispositivo</>}
-              </Button>
-              {tourPhotoUrl && (
-                <div className="rounded-lg overflow-hidden border border-border aspect-video bg-muted relative">
-                  <img src={tourPhotoUrl} alt="Foto 360°" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-foreground/40">
-                    <span className="text-background text-xs font-semibold bg-foreground/60 px-3 py-1.5 rounded-full">Viewer 360° ativo no anúncio</span>
+                <TabsContent value="youtube" className="space-y-3 mt-4">
+                  <p className="text-sm text-muted-foreground">Cole o link de um vídeo do <strong>YouTube</strong> — funciona com vídeos normais, 360° e Shorts. Grave direto pelo smartphone!</p>
+                  <div className="space-y-2">
+                    <Label>Link do YouTube</Label>
+                    <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://youtu.be/... ou youtube.com/watch?v=..." type="url" />
                   </div>
-                </div>
-              )}
-              <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
-                <span className="text-base leading-none">📷</span>
-                <span>Use câmera 360° (Insta360, Ricoh Theta) ou ative o modo <strong>Panorâmica</strong> no iPhone/Android.</span>
-              </div>
-            </TabsContent>
-          </Tabs>
+                  {tourUrl && (() => {
+                    const embedUrl = parseYouTubeUrl(tourUrl);
+                    if (!embedUrl) return <p className="text-xs text-destructive">Link do YouTube inválido.</p>;
+                    return (
+                      <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
+                        <iframe src={embedUrl} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title="Prévia YouTube" />
+                      </div>
+                    );
+                  })()}
+                  <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
+                    <span className="text-base leading-none">📱</span>
+                    <span>No celular: YouTube → Compartilhar → copie o link → cole aqui.</span>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="photo360" className="space-y-3 mt-4">
+                  <p className="text-sm text-muted-foreground">Envie uma foto panorâmica ou 360° tirada com câmera esférica ou o modo <strong>Panorâmica</strong> do smartphone.</p>
+                  <input ref={tourPhotoInputRef} type="file" accept="image/*" className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !selectedCota) return;
+                      if (!file.type.startsWith("image/")) { toast.error("Selecione uma imagem válida"); return; }
+                      if (file.size > 20 * 1024 * 1024) { toast.error("A foto não pode exceder 20MB"); return; }
+                      setUploadingTourPhoto(true);
+                      const ext = file.name.split(".").pop();
+                      const fileName = `${selectedCota.id}/tour360-${Date.now()}.${ext}`;
+                      const { error: uploadErr } = await supabase.storage.from("cota-images").upload(fileName, file, { upsert: true });
+                      if (uploadErr) {
+                        toast.error("Erro ao enviar foto: " + uploadErr.message);
+                      } else {
+                        const { data: urlData } = supabase.storage.from("cota-images").getPublicUrl(fileName);
+                        setTourPhotoUrl(urlData.publicUrl);
+                        toast.success("Foto 360° carregada!");
+                      }
+                      setUploadingTourPhoto(false);
+                      if (tourPhotoInputRef.current) tourPhotoInputRef.current.value = "";
+                    }}
+                  />
+                  <Button type="button" variant="outline" className="w-full gap-2"
+                    onClick={() => tourPhotoInputRef.current?.click()} disabled={uploadingTourPhoto}>
+                    {uploadingTourPhoto ? <><Loader2 className="h-4 w-4 animate-spin" />Enviando...</> : <><Camera className="h-4 w-4" />Selecionar foto do dispositivo</>}
+                  </Button>
+                  {tourPhotoUrl && (
+                    <div className="rounded-lg overflow-hidden border border-border aspect-video bg-muted relative">
+                      <img src={tourPhotoUrl} alt="Foto 360°" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-foreground/40">
+                        <span className="text-background text-xs font-semibold bg-foreground/60 px-3 py-1.5 rounded-full">Viewer 360° ativo no anúncio</span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
+                    <span className="text-base leading-none">📷</span>
+                    <span>Use câmera 360° (Insta360, Ricoh Theta) ou ative o modo <strong>Panorâmica</strong> no iPhone/Android.</span>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            );
+          })()}
 
           <div className="flex gap-2 pt-2 border-t border-border mt-2">
             {(tourUrl || tourPhotoUrl) && (
