@@ -14,8 +14,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, ToggleLeft, ToggleRight, MoreVertical } from "lucide-react";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
+import CotaImageManager from "@/components/CotaImageManager";
 import { cn } from "@/lib/utils";
 
 const ESTADOS_BR = [
@@ -32,6 +33,7 @@ const CotasPage = () => {
   const [resortDialogOpen, setResortDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [imagesDialogOpen, setImagesDialogOpen] = useState(false);
   const [selectedCota, setSelectedCota] = useState<any>(null);
   const [creatingResort, setCreatingResort] = useState(false);
   const [resortSearch, setResortSearch] = useState("");
@@ -405,7 +407,9 @@ const CotasPage = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {cotas.map((cota) => (
-              <Card key={cota.id} className={cn("shadow-premium border-border/50 transition-opacity", !cota.is_active && "opacity-60")}>
+              <Card key={cota.id} className={cn("shadow-premium border-border/50 transition-opacity overflow-hidden", !cota.is_active && "opacity-60")}>
+                {/* Image preview */}
+                <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact />
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between mb-3">
                     <div>
@@ -423,6 +427,10 @@ const CotasPage = () => {
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => { setSelectedCota(cota); setImagesDialogOpen(true); }}>
+                            <ImagePlus className="mr-2 h-4 w-4" />
+                            Gerenciar Fotos
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleEditCota(cota)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             Editar
@@ -452,7 +460,7 @@ const CotasPage = () => {
                   )}
                   {/* Toggle ativar/desativar */}
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
-                    <span className={cn("text-xs font-medium", cota.is_active ? "text-green-500" : "text-muted-foreground")}>
+                    <span className={cn("text-xs font-medium", cota.is_active ? "text-accent" : "text-muted-foreground")}>
                       {cota.is_active ? "Ativa" : "Desativada"}
                     </span>
                     <Switch
@@ -586,6 +594,28 @@ const CotasPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Dialog para gerenciar fotos */}
+      <Dialog open={imagesDialogOpen} onOpenChange={setImagesDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <ImagePlus className="h-5 w-5 text-accent" />
+              Fotos — {selectedCota?.resorts?.name} (Unidade {selectedCota?.unit_number})
+            </DialogTitle>
+          </DialogHeader>
+          {selectedCota && (
+            <CotaImageManager
+              cotaId={selectedCota.id}
+              ownerId={selectedCota.owner_id}
+              currentUserId={user?.id || ""}
+            />
+          )}
+          <p className="text-[11px] text-muted-foreground">
+            Dica: Adicione fotos da unidade, áreas comuns, piscinas e atrações. A primeira imagem será a capa do anúncio.
+          </p>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 };
