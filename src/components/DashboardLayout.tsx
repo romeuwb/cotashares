@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "usuario" | "admin";
@@ -173,6 +174,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="text-right hidden sm:block">
               <p className="text-sm font-medium text-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
               <p className="text-xs text-muted-foreground">{user?.email}</p>
