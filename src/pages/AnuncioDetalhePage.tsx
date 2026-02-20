@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -305,7 +305,48 @@ const AnuncioDetalhePage = () => {
       </main>
 
       {/* Virtual Tour Modal */}
-      {tourOpen && cota?.virtual_tour_url && (
+      {tourOpen && (cota?.virtual_tour_url || cota?.virtual_tour_photo_url) && (
+        <div className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4" onClick={() => setTourOpen(false)}>
+          <div className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <div className="flex items-center gap-2">
+                <Video className="h-4 w-4 text-accent" />
+                <span className="font-semibold text-sm text-foreground">Tour Virtual — {resort?.name}</span>
+              </div>
+              <button onClick={() => setTourOpen(false)} className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-muted">
+              {cota?.virtual_tour_type === "photo360" && cota?.virtual_tour_photo_url ? (
+                <Suspense fallback={<div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">Carregando viewer 360°...</div>}>
+                  {(() => {
+                    const PhotoSphere360 = lazy(() => import("@/components/PhotoSphere360"));
+                    return <PhotoSphere360 imageUrl={cota.virtual_tour_photo_url} className="w-full h-full" />;
+                  })()}
+                </Suspense>
+              ) : cota?.virtual_tour_type === "youtube" && cota?.virtual_tour_url ? (
+                (() => {
+                  const { parseYouTubeUrl } = require("@/lib/youtubeUtils");
+                  const embedUrl = parseYouTubeUrl(cota.virtual_tour_url);
+                  return embedUrl ? (
+                    <iframe src={embedUrl} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title="Tour YouTube" />
+                  ) : null;
+                })()
+              ) : (
+                <iframe src={cota?.virtual_tour_url} className="w-full h-full" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowFullScreen title="Tour Virtual" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Footer />
+    </div>
+  );
+};
+
+export default AnuncioDetalhePage;
         <div className="fixed inset-0 z-[100] bg-foreground/90 flex flex-col items-center justify-center p-4" onClick={() => setTourOpen(false)}>
           <div className="w-full max-w-4xl bg-card rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">

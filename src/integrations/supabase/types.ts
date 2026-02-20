@@ -64,6 +64,8 @@ export type Database = {
           tier: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at: string
+          virtual_tour_photo_url: string | null
+          virtual_tour_type: string | null
           virtual_tour_url: string | null
         }
         Insert: {
@@ -83,6 +85,8 @@ export type Database = {
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number: string
           updated_at?: string
+          virtual_tour_photo_url?: string | null
+          virtual_tour_type?: string | null
           virtual_tour_url?: string | null
         }
         Update: {
@@ -102,6 +106,8 @@ export type Database = {
           tier?: Database["public"]["Enums"]["cota_tier"]
           unit_number?: string
           updated_at?: string
+          virtual_tour_photo_url?: string | null
+          virtual_tour_type?: string | null
           virtual_tour_url?: string | null
         }
         Relationships: [

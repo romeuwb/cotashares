@@ -1,0 +1,2 @@
+ALTER TABLE public.cotas ADD COLUMN IF NOT EXISTS virtual_tour_photo_url TEXT DEFAULT NULL;
+ALTER TABLE public.cotas ADD COLUMN IF NOT EXISTS virtual_tour_type TEXT DEFAULT NULL;
