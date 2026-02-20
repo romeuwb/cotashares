@@ -243,40 +243,11 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 dashboard-theme bg-background">
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
+        <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
           <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground">
+            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground hover:text-accent transition-colors">
               <Menu className="h-5 w-5" />
             </button>
-
-            <Badge
-              variant={viewMode === "admin" ? "destructive" : "secondary"}
-              className="hidden sm:flex items-center gap-1 text-xs"
-            >
-              {viewMode === "admin" ? (
-                <>
-                  <ShieldCheck className="h-3 w-3" />
-                  Administrador
-                </>
-              ) : (
-                <>
-                  <User className="h-3 w-3" />
-                  Usuário
-                </>
-              )}
-            </Badge>
-
-            {isAdmin && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={toggleMode}
-                className="hidden md:flex items-center gap-1 text-xs h-7"
-              >
-                <ArrowLeftRight className="h-3 w-3" />
-                Trocar para {viewMode === "admin" ? "Usuário" : "Admin"}
-              </Button>
-            )}
           </div>
 
           <div className="flex items-center gap-3">
