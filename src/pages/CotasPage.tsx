@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,6 +45,7 @@ const CotasPage = () => {
   const [creatingResort, setCreatingResort] = useState(false);
   const [resortSearch, setResortSearch] = useState("");
   const [resortDropdownOpen, setResortDropdownOpen] = useState(false);
+  const [successCota, setSuccessCota] = useState<any>(null);
   const resortSearchRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState({
     resort_id: "",
@@ -86,7 +87,6 @@ const CotasPage = () => {
       for (const cota of cotas) {
         if (cota.cota_type !== 'ingresso') continue;
         
-        // Reset uses if new month
         if (cota.month_reset_date && cota.month_reset_date < currentMonth) {
           await supabase.from("cotas").update({ 
             monthly_uses: 0, 
@@ -95,7 +95,6 @@ const CotasPage = () => {
           }).eq("id", cota.id);
         }
         
-        // Deactivate if limit reached
         if (cota.monthly_access_limit && cota.monthly_uses >= cota.monthly_access_limit && cota.is_active) {
           await supabase.from("cotas").update({ is_active: false }).eq("id", cota.id);
           toast.info(`Cota "${cota.resorts?.name}" desativada — limite mensal atingido.`);
@@ -201,7 +200,7 @@ const CotasPage = () => {
       insertData.suggested_price = form.suggested_price ? parseFloat(form.suggested_price) : null;
     }
 
-    const { error } = await supabase.from("cotas").insert([insertData]);
+    const { data, error } = await supabase.from("cotas").insert([insertData]).select("*, resorts(*)");
 
     if (error) {
       toast.error("Erro ao cadastrar cota: " + error.message);
@@ -209,6 +208,10 @@ const CotasPage = () => {
       toast.success("Cota cadastrada com sucesso!");
       setDialogOpen(false);
       fetchData();
+      // Show success dialog prompting to create listing
+      if (data && data[0]) {
+        setSuccessCota(data[0]);
+      }
     }
   };
 
@@ -221,6 +224,7 @@ const CotasPage = () => {
       max_guests: String(cota.max_guests),
       description: cota.description || "",
       monthly_access_limit: String(cota.monthly_access_limit || 2),
+      suggested_price: cota.suggested_price ? String(cota.suggested_price) : "",
     });
     setEditDialogOpen(true);
   };
@@ -232,6 +236,7 @@ const CotasPage = () => {
     max_guests: "2",
     description: "",
     monthly_access_limit: "2",
+    suggested_price: "",
   });
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -246,6 +251,7 @@ const CotasPage = () => {
     };
     if (selectedCota.cota_type === "ingresso") {
       updateData.monthly_access_limit = parseInt(editForm.monthly_access_limit) || 2;
+      updateData.suggested_price = editForm.suggested_price ? parseFloat(editForm.suggested_price) : null;
     }
     const { error } = await supabase
       .from("cotas")
@@ -278,7 +284,6 @@ const CotasPage = () => {
   const handleToggleActive = async (cota: any) => {
     const newStatus = !cota.is_active;
     const update: any = { is_active: newStatus };
-    // If reactivating an ingresso, reset uses if in new month
     if (newStatus && cota.cota_type === "ingresso") {
       const now = new Date();
       const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
@@ -319,7 +324,6 @@ const CotasPage = () => {
           ? "border-accent/20 hover:border-accent/40"
           : "border-border/50 hover:border-accent/30"
       )}>
-        {/* Type indicator strip */}
         <div className={cn(
           "h-1 w-full",
           cota.cota_type === 'ingresso'
@@ -327,7 +331,6 @@ const CotasPage = () => {
             : "bg-gradient-to-r from-primary via-navy-light to-primary"
         )} />
         
-        {/* Image */}
         <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact />
         
         <CardContent className="p-5">
@@ -360,6 +363,10 @@ const CotasPage = () => {
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
+                    <Megaphone className="mr-2 h-4 w-4" />
+                    Criar Anúncio
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleEditCota(cota)}>
                     <Pencil className="mr-2 h-4 w-4" />
                     Editar
@@ -376,7 +383,6 @@ const CotasPage = () => {
             </div>
           </div>
 
-          {/* Stats row */}
           {cota.cota_type === 'hospedagem' ? (
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
               <span className="flex items-center gap-1">
@@ -427,7 +433,6 @@ const CotasPage = () => {
             <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
           )}
 
-          {/* Toggle */}
           <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
             <span className={cn("text-xs font-semibold uppercase tracking-wide", cota.is_active ? "text-accent" : "text-muted-foreground")}>
               {cota.is_active ? "● Ativa" : "○ Desativada"}
@@ -529,7 +534,6 @@ const CotasPage = () => {
           </Card>
         ) : (
           <div className="space-y-8">
-            {/* Hospedagem section */}
             {hospedagemCotas.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
@@ -543,7 +547,6 @@ const CotasPage = () => {
               </div>
             )}
 
-            {/* Ingresso section */}
             {ingressoCotas.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
@@ -793,7 +796,6 @@ const CotasPage = () => {
                         </div>
                       </div>
 
-                      {/* Valor do ingresso */}
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold">Valor por acesso (R$) *</Label>
                         <Input
@@ -828,7 +830,7 @@ const CotasPage = () => {
                         </div>
                       </div>
 
-                      {/* Resumo visual claro */}
+                      {/* Resumo visual */}
                       <div className="rounded-xl bg-gradient-to-br from-accent/10 to-gold/10 border border-accent/20 p-4 space-y-3">
                         <p className="text-xs font-bold text-accent uppercase tracking-wider">Resumo do Ingresso</p>
                         <div className="grid grid-cols-3 gap-2 text-center">
@@ -938,7 +940,7 @@ const CotasPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog para editar cota */}
+      {/* Dialog para editar cota — COMPLETO */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -978,9 +980,33 @@ const CotasPage = () => {
               </div>
             )}
             {selectedCota?.cota_type === 'ingresso' && (
-              <div className="space-y-2">
-                <Label>Acessos por mês</Label>
-                <Input type="number" min="1" value={editForm.monthly_access_limit} onChange={(e) => setEditForm({ ...editForm, monthly_access_limit: e.target.value })} />
+              <div className="space-y-4 p-4 rounded-xl bg-accent/5 border border-accent/20">
+                <div className="flex items-center gap-2 text-accent mb-1">
+                  <Ticket className="h-4 w-4" />
+                  <span className="text-sm font-bold">Detalhes do Ingresso</span>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold">Valor por acesso (R$)</Label>
+                  <Input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="Ex: 150.00"
+                    value={editForm.suggested_price}
+                    onChange={(e) => setEditForm({ ...editForm, suggested_price: e.target.value })}
+                    className="text-lg font-bold"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold">Acessos por mês</Label>
+                    <Input type="number" min="1" value={editForm.monthly_access_limit} onChange={(e) => setEditForm({ ...editForm, monthly_access_limit: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold">Pessoas por acesso</Label>
+                    <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
+                  </div>
+                </div>
               </div>
             )}
             <div className="space-y-2">
@@ -1029,6 +1055,50 @@ const CotasPage = () => {
           <p className="text-[11px] text-muted-foreground">
             Dica: Adicione fotos da unidade, áreas comuns, piscinas e atrações. A primeira imagem será a capa do anúncio.
           </p>
+        </DialogContent>
+      </Dialog>
+
+      {/* Success dialog — prompt to create listing */}
+      <Dialog open={!!successCota} onOpenChange={() => setSuccessCota(null)}>
+        <DialogContent className="max-w-sm text-center">
+          <div className="py-4 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-accent/15 flex items-center justify-center mx-auto">
+              {successCota?.cota_type === 'ingresso' ? (
+                <Ticket className="h-8 w-8 text-accent" />
+              ) : (
+                <Hotel className="h-8 w-8 text-accent" />
+              )}
+            </div>
+            <div>
+              <h3 className="font-display font-bold text-lg text-foreground">
+                {successCota?.cota_type === 'ingresso' ? 'Ingresso' : 'Cota'} cadastrad{successCota?.cota_type === 'ingresso' ? 'o' : 'a'}!
+              </h3>
+              <p className="text-sm text-muted-foreground mt-2">
+                Para que {successCota?.cota_type === 'ingresso' ? 'o ingresso' : 'a cota'} apareça no marketplace, você precisa <strong>criar um anúncio</strong> que será enviado para aprovação do admin.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="gold"
+                className="w-full gap-2"
+                onClick={() => {
+                  const cotaId = successCota?.id;
+                  setSuccessCota(null);
+                  navigate(`/dashboard/novo-anuncio?cota_id=${cotaId}`);
+                }}
+              >
+                <Megaphone className="h-4 w-4" />
+                Criar Anúncio Agora
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setSuccessCota(null)}
+              >
+                Depois
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </DashboardLayout>
