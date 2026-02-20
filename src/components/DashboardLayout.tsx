@@ -3,12 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, MessageSquare, Wallet, FileText, ShieldCheck, BarChart3,
-  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight
+  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, ChevronsLeft, ChevronsRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type ViewMode = "usuario" | "admin";
 
@@ -17,8 +18,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    // Default to admin if on admin route and has role
     if (location.pathname.startsWith("/admin") && hasRole("admin")) return "admin";
     return "usuario";
   });
@@ -57,75 +58,155 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     navigate("/");
   };
 
+  const NavItem = ({ item }: { item: typeof navItems[0] }) => {
+    const active = location.pathname === item.href;
+    const content = (
+      <Link
+        to={item.href}
+        onClick={() => setSidebarOpen(false)}
+        className={cn(
+          "flex items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+          collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5",
+          active
+            ? "bg-accent text-accent-foreground"
+            : "text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+        )}
+      >
+        <item.icon className="h-4 w-4 shrink-0" />
+        {!collapsed && item.label}
+      </Link>
+    );
+
+    if (collapsed) {
+      return (
+        <Tooltip delayDuration={0}>
+          <TooltipTrigger asChild>{content}</TooltipTrigger>
+          <TooltipContent side="right" className="text-xs">
+            {item.label}
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    return content;
+  };
+
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
       <aside
-         className={cn(
-           "fixed inset-y-0 left-0 z-50 w-64 bg-primary transform transition-transform duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 flex flex-col overflow-hidden",
-           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-         )}
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 bg-primary transform transition-all duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 flex flex-col overflow-hidden",
+          collapsed ? "md:w-16 w-64" : "w-64",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b border-primary-foreground/10">
-          <Link to="/" className="font-display font-bold text-primary-foreground text-lg">
-            Cota<span className="text-accent">Share</span>
-          </Link>
+        {/* Header */}
+        <div className={cn("flex items-center h-16 px-4 border-b border-primary-foreground/10 shrink-0", collapsed ? "justify-center" : "justify-between")}>
+          {!collapsed && (
+            <Link to="/" className="font-display font-bold text-primary-foreground text-lg">
+              Cota<span className="text-accent">Share</span>
+            </Link>
+          )}
+          {collapsed && (
+            <Link to="/" className="font-display font-bold text-accent text-lg">C</Link>
+          )}
           <button onClick={() => setSidebarOpen(false)} className="md:hidden text-primary-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Mode indicator in sidebar */}
-        <div className="px-3 pt-3 pb-1">
-          <div className={cn(
-            "rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-center",
-            viewMode === "admin"
-              ? "bg-destructive/20 text-destructive"
-              : "bg-accent/20 text-accent"
-          )}>
-            {viewMode === "admin" ? "⚙️ Painel Admin" : "👤 Painel do Usuário"}
+        {/* Mode indicator */}
+        {!collapsed && (
+          <div className="px-3 pt-3 pb-1 shrink-0">
+            <div className={cn(
+              "rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-center",
+              viewMode === "admin"
+                ? "bg-destructive/20 text-destructive"
+                : "bg-accent/20 text-accent"
+            )}>
+              {viewMode === "admin" ? "⚙️ Painel Admin" : "👤 Painel do Usuário"}
+            </div>
           </div>
-        </div>
+        )}
+        {collapsed && (
+          <div className="px-2 pt-3 pb-1 shrink-0 flex justify-center">
+            <div className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center text-xs",
+              viewMode === "admin"
+                ? "bg-destructive/20 text-destructive"
+                : "bg-accent/20 text-accent"
+            )}>
+              {viewMode === "admin" ? "⚙️" : "👤"}
+            </div>
+          </div>
+        )}
 
-        <nav className="p-3 space-y-1 overflow-y-auto flex-1">
-          {navItems.map((item) => {
-            const active = location.pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                  active
-                    ? "bg-accent text-accent-foreground"
-                    : "text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
+        {/* Nav */}
+        <nav className={cn("space-y-1 overflow-y-auto flex-1", collapsed ? "p-2" : "p-3")}>
+          {navItems.map((item) => (
+            <NavItem key={item.href} item={item} />
+          ))}
         </nav>
 
-        <div className="p-3 border-t border-primary-foreground/10 space-y-1 mt-auto">
+        {/* Bottom */}
+        <div className={cn("border-t border-primary-foreground/10 space-y-1 mt-auto shrink-0", collapsed ? "p-2" : "p-3")}>
+          {/* Collapse toggle - desktop only */}
+          <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setCollapsed(!collapsed)}
+                className="hidden md:flex items-center gap-3 w-full rounded-lg text-sm text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
+                style={{ justifyContent: collapsed ? "center" : undefined, padding: collapsed ? "0.625rem 0.5rem" : "0.625rem 0.75rem" }}
+              >
+                {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+                {!collapsed && "Recolher menu"}
+              </button>
+            </TooltipTrigger>
+            {collapsed && (
+              <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
+            )}
+          </Tooltip>
+
           {isAdmin && (
-            <button
-              onClick={toggleMode}
-              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-accent hover:bg-primary-foreground/10 transition-colors font-medium"
-            >
-              <ArrowLeftRight className="h-4 w-4" />
-              {viewMode === "admin" ? "Ir para Painel Usuário" : "Ir para Painel Admin"}
-            </button>
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={toggleMode}
+                  className={cn(
+                    "flex items-center gap-3 w-full rounded-lg text-sm text-accent hover:bg-primary-foreground/10 transition-colors font-medium",
+                    collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
+                  )}
+                >
+                  <ArrowLeftRight className="h-4 w-4 shrink-0" />
+                  {!collapsed && (viewMode === "admin" ? "Ir para Painel Usuário" : "Ir para Painel Admin")}
+                </button>
+              </TooltipTrigger>
+              {collapsed && (
+                <TooltipContent side="right" className="text-xs">
+                  {viewMode === "admin" ? "Painel Usuário" : "Painel Admin"}
+                </TooltipContent>
+              )}
+            </Tooltip>
           )}
-          <button
-            onClick={handleSignOut}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-          >
-            <LogOut className="h-4 w-4" />
-            Sair
-          </button>
+
+          <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+              <button
+                onClick={handleSignOut}
+                className={cn(
+                  "flex items-center gap-3 w-full rounded-lg text-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors",
+                  collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
+                )}
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+                {!collapsed && "Sair"}
+              </button>
+            </TooltipTrigger>
+            {collapsed && (
+              <TooltipContent side="right" className="text-xs">Sair</TooltipContent>
+            )}
+          </Tooltip>
         </div>
       </aside>
 
@@ -142,7 +223,6 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Mode badge in header */}
             <Badge
               variant={viewMode === "admin" ? "destructive" : "secondary"}
               className="hidden sm:flex items-center gap-1 text-xs"
