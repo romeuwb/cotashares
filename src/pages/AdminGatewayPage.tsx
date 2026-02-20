@@ -123,6 +123,8 @@ const AdminGatewayPage = () => {
                 <Label className="flex items-center gap-1"><Percent className="h-3 w-3" /> Taxa da Plataforma (%)</Label>
                 <Input
                   type="number"
+                  min="0"
+                  max="100"
                   value={config.platformFee}
                   onChange={(e) => setConfig({ ...config, platformFee: e.target.value })}
                 />
@@ -142,6 +144,29 @@ const AdminGatewayPage = () => {
                   value={config.escrowDays}
                   onChange={(e) => setConfig({ ...config, escrowDays: e.target.value })}
                 />
+              </div>
+            </div>
+
+            {/* Split Visual Preview */}
+            <div className="rounded-xl bg-muted/50 p-4 space-y-3">
+              <p className="text-sm font-semibold text-foreground">Simulação de Split (exemplo: R$ 1.000)</p>
+              <div className="flex rounded-lg overflow-hidden h-8 text-xs font-semibold">
+                <div
+                  className="bg-accent flex items-center justify-center text-accent-foreground transition-all duration-300"
+                  style={{ width: `${Math.min(Number(config.platformFee) || 0, 100)}%` }}
+                >
+                  {Number(config.platformFee) >= 8 && `${config.platformFee}% Plataforma`}
+                </div>
+                <div
+                  className="bg-primary flex items-center justify-center text-primary-foreground transition-all duration-300"
+                  style={{ width: `${100 - Math.min(Number(config.platformFee) || 0, 100)}%` }}
+                >
+                  {(100 - Number(config.platformFee)) >= 15 && `${100 - Number(config.platformFee)}% Vendedor`}
+                </div>
+              </div>
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Plataforma: R$ {((Number(config.platformFee) / 100) * 1000).toFixed(0)}</span>
+                <span>Vendedor (custódia): R$ {(((100 - Number(config.platformFee)) / 100) * 1000).toFixed(0)}</span>
               </div>
             </div>
 

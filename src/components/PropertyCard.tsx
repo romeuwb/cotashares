@@ -1,6 +1,9 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users } from "lucide-react";
+import { MapPin, Star, BedDouble, Users, ArrowRight, Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface PropertyCardProps {
   image: string;
@@ -16,16 +19,28 @@ interface PropertyCardProps {
   index?: number;
 }
 
-const tierStyles = {
-  diamante: "bg-accent/15 text-accent border-accent/30",
-  ouro: "bg-gold/15 text-gold border-gold/30",
-  prata: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30",
-};
-
-const tierLabels = {
-  diamante: "Diamante",
-  ouro: "Ouro",
-  prata: "Prata",
+const tierConfig = {
+  diamante: {
+    label: "Diamante",
+    bg: "bg-gradient-to-r from-accent/20 to-accent/10",
+    text: "text-accent",
+    border: "border-accent/30",
+    dot: "bg-accent",
+  },
+  ouro: {
+    label: "Ouro",
+    bg: "bg-gradient-to-r from-gold/20 to-gold/10",
+    text: "text-gold",
+    border: "border-gold/30",
+    dot: "bg-gold",
+  },
+  prata: {
+    label: "Prata",
+    bg: "bg-gradient-to-r from-muted-foreground/15 to-muted-foreground/10",
+    text: "text-muted-foreground",
+    border: "border-muted-foreground/30",
+    dot: "bg-muted-foreground",
+  },
 };
 
 const PropertyCard = ({
@@ -41,64 +56,113 @@ const PropertyCard = ({
   rating,
   index = 0,
 }: PropertyCardProps) => {
+  const [liked, setLiked] = useState(false);
+  const tierInfo = tierConfig[tier];
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
-      className="group bg-card rounded-xl overflow-hidden shadow-premium hover:shadow-gold transition-all duration-300 border border-border/50"
+      className="group relative bg-card rounded-2xl overflow-hidden border border-border/40 hover:border-accent/30 shadow-md hover:shadow-xl transition-all duration-500"
     >
-      <div className="relative aspect-[4/3] overflow-hidden">
+      {/* Image Section */}
+      <div className="relative aspect-[16/10] overflow-hidden">
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
           loading="lazy"
         />
-        <div className="absolute top-3 left-3 flex gap-2">
-          <Badge variant={type === "aluguel" ? "rental" : "sale"}>
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
+
+        {/* Top badges */}
+        <div className="absolute top-4 left-4 flex items-center gap-2">
+          <Badge
+            className={cn(
+              "px-3 py-1 text-xs font-semibold uppercase tracking-wide backdrop-blur-md border shadow-sm",
+              type === "aluguel"
+                ? "bg-primary/80 text-primary-foreground border-primary-foreground/20"
+                : "bg-accent/80 text-accent-foreground border-accent/20"
+            )}
+          >
             {type === "aluguel" ? "Aluguel" : "Venda"}
           </Badge>
-          <Badge className={tierStyles[tier]}>{tierLabels[tier]}</Badge>
+          <Badge
+            className={cn(
+              "px-3 py-1 text-xs font-semibold uppercase tracking-wide backdrop-blur-md border shadow-sm",
+              tierInfo.bg, tierInfo.text, tierInfo.border
+            )}
+          >
+            {tierInfo.label}
+          </Badge>
         </div>
-        <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 rounded-full bg-card/90 backdrop-blur-sm text-sm font-medium">
+
+        {/* Rating */}
+        <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg border border-border/30">
           <Star className="h-3.5 w-3.5 fill-accent text-accent" />
-          {rating}
+          <span className="text-sm font-bold text-foreground">{rating}</span>
         </div>
+
+        {/* Favorite */}
+        <button
+          onClick={(e) => { e.preventDefault(); setLiked(!liked); }}
+          className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-card/90 backdrop-blur-md flex items-center justify-center shadow-lg border border-border/30 hover:scale-110 transition-transform"
+        >
+          <Heart
+            className={cn(
+              "h-4 w-4 transition-colors",
+              liked ? "fill-destructive text-destructive" : "text-muted-foreground"
+            )}
+          />
+        </button>
       </div>
 
-      <div className="p-4">
-        <h3 className="font-display text-lg font-semibold text-foreground mb-1 group-hover:text-accent transition-colors">
+      {/* Content */}
+      <div className="p-5">
+        <h3 className="font-display text-lg font-bold text-foreground mb-1 group-hover:text-accent transition-colors duration-300 line-clamp-1">
           {title}
         </h3>
-        <p className="text-sm text-muted-foreground mb-1">{resort}</p>
-        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
-          <MapPin className="h-3.5 w-3.5" />
-          {location}
+        <p className="text-sm font-medium text-muted-foreground/80 mb-1">{resort}</p>
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
+          <MapPin className="h-3.5 w-3.5 text-accent/70" />
+          <span>{location}</span>
         </div>
 
-        <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-          <span className="flex items-center gap-1">
-            <BedDouble className="h-4 w-4" />
-            {bedrooms} quartos
-          </span>
-          <span className="flex items-center gap-1">
-            <Users className="h-4 w-4" />
-            {guests} hósp.
-          </span>
+        {/* Amenities */}
+        <div className="flex items-center gap-5 mb-5">
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center">
+              <BedDouble className="h-3.5 w-3.5 text-foreground" />
+            </div>
+            <span>{bedrooms} quartos</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center">
+              <Users className="h-3.5 w-3.5 text-foreground" />
+            </div>
+            <span>{guests} hósp.</span>
+          </div>
         </div>
 
-        <div className="flex items-end justify-between pt-3 border-t border-border">
+        {/* Footer */}
+        <div className="flex items-end justify-between pt-4 border-t border-border/50">
           <div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
               {type === "aluguel" ? "por semana" : "cota integral"}
             </p>
-            <p className="text-xl font-bold text-foreground">{price}</p>
+            <p className="text-2xl font-bold text-foreground mt-0.5">{price}</p>
           </div>
-          <button className="px-4 py-2 text-sm font-medium rounded-lg bg-primary text-primary-foreground hover:bg-navy-light transition-colors">
-            Ver Detalhes
-          </button>
+          <Button
+            variant="gold"
+            size="sm"
+            className="group/btn gap-1.5 px-5 shadow-md"
+          >
+            <span>Reservar</span>
+            <ArrowRight className="h-3.5 w-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+          </Button>
         </div>
       </div>
     </motion.div>
