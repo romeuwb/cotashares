@@ -3,12 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, MessageSquare, Wallet, FileText, ShieldCheck, BarChart3,
-  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, PanelLeftClose, PanelLeftOpen
+  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, PanelLeftClose, PanelLeftOpen, Users, ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 type ViewMode = "usuario" | "admin";
 
@@ -38,8 +39,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
   const adminItems = [
     { label: "Moderação", href: "/admin/moderacao", icon: ShieldCheck },
+    { label: "Clientes", href: "/admin/clientes", icon: Users },
     { label: "Financeiro", href: "/admin/financeiro", icon: Wallet },
-    { label: "Gateway", href: "/admin/gateway", icon: Settings },
+    { label: "Configurações", href: "/admin/configuracoes", icon: Settings },
     { label: "Métricas", href: "/admin/metricas", icon: BarChart3 },
   ];
 
@@ -231,13 +233,31 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
-              <p className="text-xs text-primary-foreground/50">{user?.email}</p>
-            </div>
-            <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center">
-              <User className="h-4 w-4 text-accent-foreground" />
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                  <div className="text-right hidden sm:block">
+                    <p className="text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
+                    <p className="text-xs text-primary-foreground/50">{user?.email}</p>
+                  </div>
+                  <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center">
+                    <User className="h-4 w-4 text-accent-foreground" />
+                  </div>
+                  <ChevronDown className="h-3 w-3 text-primary-foreground/50 hidden sm:block" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard/perfil" className="flex items-center gap-2 cursor-pointer">
+                    <User className="h-4 w-4" /> Meu Perfil
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleSignOut} className="flex items-center gap-2 cursor-pointer text-destructive">
+                  <LogOut className="h-4 w-4" /> Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
