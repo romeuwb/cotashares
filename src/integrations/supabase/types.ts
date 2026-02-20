@@ -52,6 +52,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_active: boolean
           max_guests: number
           owner_id: string
           resort_id: string
@@ -64,6 +65,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           max_guests?: number
           owner_id: string
           resort_id: string
@@ -76,6 +78,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           max_guests?: number
           owner_id?: string
           resort_id?: string
@@ -178,6 +181,7 @@ export type Database = {
       }
       listings: {
         Row: {
+          access_description: string | null
           boost_days: number | null
           boost_end: string | null
           boost_fee: number | null
@@ -190,6 +194,7 @@ export type Database = {
           is_active: boolean
           plan_id: string | null
           price: number
+          quantity: number | null
           seller_id: string
           status: Database["public"]["Enums"]["listing_status"]
           type: Database["public"]["Enums"]["listing_type"]
@@ -198,6 +203,7 @@ export type Database = {
           week_start: string | null
         }
         Insert: {
+          access_description?: string | null
           boost_days?: number | null
           boost_end?: string | null
           boost_fee?: number | null
@@ -210,6 +216,7 @@ export type Database = {
           is_active?: boolean
           plan_id?: string | null
           price: number
+          quantity?: number | null
           seller_id: string
           status?: Database["public"]["Enums"]["listing_status"]
           type: Database["public"]["Enums"]["listing_type"]
@@ -218,6 +225,7 @@ export type Database = {
           week_start?: string | null
         }
         Update: {
+          access_description?: string | null
           boost_days?: number | null
           boost_end?: string | null
           boost_fee?: number | null
@@ -230,6 +238,7 @@ export type Database = {
           is_active?: boolean
           plan_id?: string | null
           price?: number
+          quantity?: number | null
           seller_id?: string
           status?: Database["public"]["Enums"]["listing_status"]
           type?: Database["public"]["Enums"]["listing_type"]
@@ -624,7 +633,7 @@ export type Database = {
       cota_tier: "diamante" | "ouro" | "prata"
       document_status: "pendente" | "aprovado" | "rejeitado"
       listing_status: "pendente" | "aprovado" | "rejeitado"
-      listing_type: "aluguel" | "venda"
+      listing_type: "aluguel" | "venda" | "ingresso"
       proposal_status: "pendente" | "aceita" | "recusada" | "contra_proposta"
       transaction_status:
         | "pendente"
@@ -763,7 +772,7 @@ export const Constants = {
       cota_tier: ["diamante", "ouro", "prata"],
       document_status: ["pendente", "aprovado", "rejeitado"],
       listing_status: ["pendente", "aprovado", "rejeitado"],
-      listing_type: ["aluguel", "venda"],
+      listing_type: ["aluguel", "venda", "ingresso"],
       proposal_status: ["pendente", "aceita", "recusada", "contra_proposta"],
       transaction_status: [
         "pendente",

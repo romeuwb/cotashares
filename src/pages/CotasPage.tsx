@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, ToggleLeft, ToggleRight, MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -211,6 +212,17 @@ const CotasPage = () => {
     }
   };
 
+  const handleToggleActive = async (cota: any) => {
+    const newStatus = !cota.is_active;
+    const { error } = await supabase.from("cotas").update({ is_active: newStatus }).eq("id", cota.id);
+    if (error) {
+      toast.error("Erro ao atualizar status: " + error.message);
+    } else {
+      toast.success(newStatus ? "Cota ativada!" : "Cota desativada temporariamente.");
+      setCotas((prev) => prev.map((c) => (c.id === cota.id ? { ...c, is_active: newStatus } : c)));
+    }
+  };
+
   const tierStyles: Record<string, string> = {
     diamante: "bg-accent/15 text-accent border-accent/30",
     ouro: "bg-gold/15 text-gold border-gold/30",
@@ -393,7 +405,7 @@ const CotasPage = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {cotas.map((cota) => (
-              <Card key={cota.id} className="shadow-premium border-border/50">
+              <Card key={cota.id} className={cn("shadow-premium border-border/50 transition-opacity", !cota.is_active && "opacity-60")}>
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between mb-3">
                     <div>
@@ -438,6 +450,16 @@ const CotasPage = () => {
                   {cota.description && (
                     <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
                   )}
+                  {/* Toggle ativar/desativar */}
+                  <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
+                    <span className={cn("text-xs font-medium", cota.is_active ? "text-green-500" : "text-muted-foreground")}>
+                      {cota.is_active ? "Ativa" : "Desativada"}
+                    </span>
+                    <Switch
+                      checked={cota.is_active}
+                      onCheckedChange={() => handleToggleActive(cota)}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             ))}

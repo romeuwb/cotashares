@@ -62,7 +62,7 @@ const MarketplacePage = () => {
         .eq("is_active", true);
 
       if (typeFilter !== "todos") {
-        query = query.eq("type", typeFilter as "aluguel" | "venda");
+        query = query.eq("type", typeFilter as "aluguel" | "venda" | "ingresso");
       }
 
       const { data } = await query.order("created_at", { ascending: false });
@@ -180,6 +180,7 @@ const MarketplacePage = () => {
                       <SelectItem value="todos">Todos</SelectItem>
                       <SelectItem value="aluguel">Aluguel</SelectItem>
                       <SelectItem value="venda">Venda</SelectItem>
+                      <SelectItem value="ingresso">Ingresso / Acesso</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
