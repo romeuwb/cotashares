@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users, ArrowRight, Heart } from "lucide-react";
+import { MapPin, Star, BedDouble, Users, ArrowRight, Heart, Crown, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -17,6 +17,7 @@ interface PropertyCardProps {
   bedrooms: number;
   rating: number;
   index?: number;
+  boostPlan?: "basico" | "destaque" | "premium" | null;
 }
 
 const tierConfig = {
@@ -55,9 +56,12 @@ const PropertyCard = ({
   bedrooms,
   rating,
   index = 0,
+  boostPlan,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
   const tierInfo = tierConfig[tier];
+  const isPremium = boostPlan === "premium";
+  const isDestaque = boostPlan === "destaque";
 
   return (
     <motion.div
@@ -65,8 +69,28 @@ const PropertyCard = ({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
-      className="group relative bg-card rounded-2xl overflow-hidden border border-border/40 hover:border-accent/30 shadow-md hover:shadow-xl transition-all duration-500"
+      className={cn(
+        "group relative bg-card rounded-2xl overflow-hidden border shadow-md hover:shadow-xl transition-all duration-500",
+        isPremium
+          ? "border-accent/50 ring-1 ring-accent/20 shadow-accent/10"
+          : isDestaque
+          ? "border-gold/40 ring-1 ring-gold/15"
+          : "border-border/40 hover:border-accent/30"
+      )}
     >
+      {/* Boost badge */}
+      {isPremium && (
+        <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-r from-accent to-accent/80 text-accent-foreground text-[10px] font-bold uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1">
+          <Crown className="h-3 w-3" />
+          Premium
+        </div>
+      )}
+      {isDestaque && (
+        <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-r from-gold to-gold/80 text-primary text-[10px] font-bold uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1">
+          <Sparkles className="h-3 w-3" />
+          Destaque
+        </div>
+      )}
       {/* Image Section */}
       <div className="relative aspect-[16/10] overflow-hidden">
         <img

@@ -1,21 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, MapPin, DollarSign } from "lucide-react";
+import { Search, MapPin, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import heroImage from "@/assets/hero-resort.jpg";
 
 const HeroSection = () => {
   const navigate = useNavigate();
   const [destination, setDestination] = useState("");
-  const [type, setType] = useState("todos");
+  const [date, setDate] = useState("");
 
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (destination) params.set("q", destination);
-    if (type !== "todos") params.set("tipo", type);
+    if (date) params.set("data", date);
     navigate(`/marketplace?${params.toString()}`);
   };
 
@@ -56,7 +55,7 @@ const HeroSection = () => {
           </div>
         </motion.div>
 
-        {/* Functional Search bar */}
+        {/* Functional Search bar - focused on location & date */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -65,29 +64,26 @@ const HeroSection = () => {
         >
           <form
             onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
-            className="grid grid-cols-1 md:grid-cols-4 gap-3"
+            className="grid grid-cols-1 md:grid-cols-3 gap-3"
           >
-            <div className="relative">
+            <div className="relative md:col-span-1">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
               <Input
-                placeholder="Resort ou cidade..."
+                placeholder="Resort, cidade ou estado..."
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
               />
             </div>
-            <div className="md:col-span-2">
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger className="h-12 bg-secondary border-border/50 rounded-lg">
-                  <DollarSign className="h-4 w-4 mr-2 text-accent" />
-                  <SelectValue placeholder="Tipo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Aluguel ou Compra</SelectItem>
-                  <SelectItem value="aluguel">Aluguel</SelectItem>
-                  <SelectItem value="venda">Compra</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="relative md:col-span-1">
+              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
+              <Input
+                type="date"
+                placeholder="Data de check-in"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
+              />
             </div>
             <Button type="submit" variant="gold" className="h-12">
               <Search className="mr-2 h-4 w-4" />
