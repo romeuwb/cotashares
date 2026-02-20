@@ -32,7 +32,7 @@ const HeroSection = () => {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="max-w-2xl"
         >
-          <span className="inline-block px-3 py-1 mb-4 text-xs font-medium tracking-wider uppercase rounded-full border border-gold/40 text-gold bg-navy/30 backdrop-blur-sm">
+          <span className="inline-block px-3 py-1 mb-4 text-xs font-medium tracking-wider uppercase rounded-full border border-accent/40 text-accent bg-primary/30 backdrop-blur-sm">
             Marketplace de Multipropriedade
           </span>
           <h1 className="text-3xl md:text-5xl font-display font-bold text-primary-foreground leading-tight mb-4">

@@ -37,9 +37,9 @@ const DashboardPage = () => {
 
   const statCards = [
     { label: "Cotas Ativas", value: String(stats.cotas), icon: Building2, color: "text-accent", bg: "bg-accent/10" },
-    { label: "Propostas Pendentes", value: String(stats.propostas), icon: MessageSquare, color: "text-gold", bg: "bg-gold/10" },
+    { label: "Propostas Pendentes", value: String(stats.propostas), icon: MessageSquare, color: "text-accent", bg: "bg-accent/10" },
     { label: "Saldo Disponível", value: `R$ ${stats.saldo}`, icon: Wallet, color: "text-accent", bg: "bg-accent/10" },
-    { label: "Negociações", value: String(stats.negocios), icon: TrendingUp, color: "text-gold", bg: "bg-gold/10" },
+    { label: "Negociações", value: String(stats.negocios), icon: TrendingUp, color: "text-accent", bg: "bg-accent/10" },
   ];
 
   const quickActions = [
