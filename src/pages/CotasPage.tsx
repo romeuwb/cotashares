@@ -14,8 +14,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 import CotaImageManager from "@/components/CotaImageManager";
 import { cn } from "@/lib/utils";
 
@@ -24,12 +26,17 @@ const ESTADOS_BR = [
   "PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"
 ];
 
+type CotaType = "hospedagem" | "ingresso";
+type DialogStep = "choose-type" | "form";
+
 const CotasPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [cotas, setCotas] = useState<any[]>([]);
   const [resorts, setResorts] = useState<any[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogStep, setDialogStep] = useState<DialogStep>("choose-type");
+  const [selectedCotaType, setSelectedCotaType] = useState<CotaType>("hospedagem");
   const [resortDialogOpen, setResortDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -46,6 +53,7 @@ const CotasPage = () => {
     bedrooms: "1",
     max_guests: "2",
     description: "",
+    monthly_access_limit: "2",
   });
   const [resortForm, setResortForm] = useState({
     name: "",
@@ -68,6 +76,36 @@ const CotasPage = () => {
     fetchData();
   }, [user]);
 
+  // Auto-deactivate cotas that reached monthly limit
+  useEffect(() => {
+    const checkMonthlyLimits = async () => {
+      const now = new Date();
+      const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      
+      for (const cota of cotas) {
+        if (cota.cota_type !== 'ingresso') continue;
+        
+        // Reset uses if new month
+        if (cota.month_reset_date && cota.month_reset_date < currentMonth) {
+          await supabase.from("cotas").update({ 
+            monthly_uses: 0, 
+            month_reset_date: currentMonth,
+            is_active: true 
+          }).eq("id", cota.id);
+        }
+        
+        // Deactivate if limit reached
+        if (cota.monthly_access_limit && cota.monthly_uses >= cota.monthly_access_limit && cota.is_active) {
+          await supabase.from("cotas").update({ is_active: false }).eq("id", cota.id);
+          toast.info(`Cota "${cota.resorts?.name}" desativada — limite mensal atingido.`);
+        }
+      }
+      fetchData();
+    };
+    
+    if (cotas.length > 0) checkMonthlyLimits();
+  }, [cotas.length]);
+
   const filteredResorts = useMemo(() => {
     if (!resortSearch.trim()) return resorts;
     const q = resortSearch.toLowerCase();
@@ -81,7 +119,6 @@ const CotasPage = () => {
 
   const selectedResort = resorts.find((r) => r.id === form.resort_id);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (resortSearchRef.current && !resortSearchRef.current.contains(e.target as Node)) {
@@ -91,6 +128,13 @@ const CotasPage = () => {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  const handleOpenDialog = () => {
+    setDialogStep("choose-type");
+    setSelectedCotaType("hospedagem");
+    setForm({ resort_id: "", unit_number: "", tier: "prata", bedrooms: "1", max_guests: "2", description: "", monthly_access_limit: "2" });
+    setDialogOpen(true);
+  };
 
   const handleCreateResort = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +182,7 @@ const CotasPage = () => {
 
     await supabase.from("user_roles").upsert({ user_id: user.id, role: "owner" as const }, { onConflict: "user_id,role" });
 
-    const { error } = await supabase.from("cotas").insert([{
+    const insertData: any = {
       owner_id: user.id,
       resort_id: form.resort_id,
       unit_number: form.unit_number,
@@ -146,7 +190,16 @@ const CotasPage = () => {
       bedrooms: parseInt(form.bedrooms),
       max_guests: parseInt(form.max_guests),
       description: form.description,
-    }]);
+      cota_type: selectedCotaType,
+    };
+
+    if (selectedCotaType === "ingresso") {
+      insertData.monthly_access_limit = parseInt(form.monthly_access_limit) || 2;
+      insertData.monthly_uses = 0;
+      insertData.month_reset_date = new Date().toISOString().slice(0, 10);
+    }
+
+    const { error } = await supabase.from("cotas").insert([insertData]);
 
     if (error) {
       toast.error("Erro ao cadastrar cota: " + error.message);
@@ -165,6 +218,7 @@ const CotasPage = () => {
       bedrooms: String(cota.bedrooms),
       max_guests: String(cota.max_guests),
       description: cota.description || "",
+      monthly_access_limit: String(cota.monthly_access_limit || 2),
     });
     setEditDialogOpen(true);
   };
@@ -175,20 +229,25 @@ const CotasPage = () => {
     bedrooms: "1",
     max_guests: "2",
     description: "",
+    monthly_access_limit: "2",
   });
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCota) return;
+    const updateData: any = {
+      unit_number: editForm.unit_number,
+      tier: editForm.tier as "diamante" | "ouro" | "prata",
+      bedrooms: parseInt(editForm.bedrooms),
+      max_guests: parseInt(editForm.max_guests),
+      description: editForm.description || null,
+    };
+    if (selectedCota.cota_type === "ingresso") {
+      updateData.monthly_access_limit = parseInt(editForm.monthly_access_limit) || 2;
+    }
     const { error } = await supabase
       .from("cotas")
-      .update({
-        unit_number: editForm.unit_number,
-        tier: editForm.tier as "diamante" | "ouro" | "prata",
-        bedrooms: parseInt(editForm.bedrooms),
-        max_guests: parseInt(editForm.max_guests),
-        description: editForm.description || null,
-      })
+      .update(updateData)
       .eq("id", selectedCota.id);
 
     if (error) {
@@ -216,12 +275,22 @@ const CotasPage = () => {
 
   const handleToggleActive = async (cota: any) => {
     const newStatus = !cota.is_active;
-    const { error } = await supabase.from("cotas").update({ is_active: newStatus }).eq("id", cota.id);
+    const update: any = { is_active: newStatus };
+    // If reactivating an ingresso, reset uses if in new month
+    if (newStatus && cota.cota_type === "ingresso") {
+      const now = new Date();
+      const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+      if (cota.month_reset_date && cota.month_reset_date < currentMonth) {
+        update.monthly_uses = 0;
+        update.month_reset_date = currentMonth;
+      }
+    }
+    const { error } = await supabase.from("cotas").update(update).eq("id", cota.id);
     if (error) {
       toast.error("Erro ao atualizar status: " + error.message);
     } else {
       toast.success(newStatus ? "Cota ativada!" : "Cota desativada temporariamente.");
-      setCotas((prev) => prev.map((c) => (c.id === cota.id ? { ...c, is_active: newStatus } : c)));
+      setCotas((prev) => prev.map((c) => (c.id === cota.id ? { ...c, ...update } : c)));
     }
   };
 
@@ -231,39 +300,349 @@ const CotasPage = () => {
     prata: "bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30",
   };
 
+  const hospedagemCotas = cotas.filter(c => c.cota_type !== 'ingresso');
+  const ingressoCotas = cotas.filter(c => c.cota_type === 'ingresso');
+
+  const renderCotaCard = (cota: any) => (
+    <motion.div
+      key={cota.id}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <Card className={cn(
+        "group relative overflow-hidden border transition-all duration-300 hover:shadow-xl",
+        !cota.is_active && "opacity-50",
+        cota.cota_type === 'ingresso'
+          ? "border-accent/20 hover:border-accent/40"
+          : "border-border/50 hover:border-accent/30"
+      )}>
+        {/* Type indicator strip */}
+        <div className={cn(
+          "h-1 w-full",
+          cota.cota_type === 'ingresso'
+            ? "bg-gradient-to-r from-accent via-gold to-accent"
+            : "bg-gradient-to-r from-primary via-navy-light to-primary"
+        )} />
+        
+        {/* Image */}
+        <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact />
+        
+        <CardContent className="p-5">
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                {cota.cota_type === 'ingresso' ? (
+                  <Ticket className="h-4 w-4 text-accent shrink-0" />
+                ) : (
+                  <Hotel className="h-4 w-4 text-muted-foreground shrink-0" />
+                )}
+                <h3 className="font-display font-semibold text-foreground truncate">{cota.resorts?.name}</h3>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {cota.cota_type === 'ingresso' ? 'Acesso / Ingresso' : `Unidade ${cota.unit_number}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <Badge className={cn("text-[10px]", tierStyles[cota.tier])}>
+                {cota.tier.charAt(0).toUpperCase() + cota.tier.slice(1)}
+              </Badge>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setImagesDialogOpen(true); }}>
+                    <ImagePlus className="mr-2 h-4 w-4" />
+                    Gerenciar Fotos
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleEditCota(cota)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => { setSelectedCota(cota); setDeleteDialogOpen(true); }}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Excluir
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {/* Stats row */}
+          {cota.cota_type === 'hospedagem' ? (
+            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
+              <span className="flex items-center gap-1">
+                <BedDouble className="h-3.5 w-3.5" /> {cota.bedrooms} quartos
+              </span>
+              <span className="flex items-center gap-1">
+                <Users className="h-3.5 w-3.5" /> {cota.max_guests} hósp.
+              </span>
+            </div>
+          ) : (
+            <div className="space-y-2 mb-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Acessos este mês</span>
+                <span className="font-semibold text-foreground">
+                  {cota.monthly_uses || 0}/{cota.monthly_access_limit || '∞'}
+                </span>
+              </div>
+              {cota.monthly_access_limit && (
+                <Progress 
+                  value={((cota.monthly_uses || 0) / cota.monthly_access_limit) * 100} 
+                  className="h-2"
+                />
+              )}
+              {cota.monthly_uses >= (cota.monthly_access_limit || Infinity) && (
+                <p className="text-[11px] text-destructive font-medium">
+                  ⚠ Limite mensal atingido — reativa automaticamente no próximo mês
+                </p>
+              )}
+            </div>
+          )}
+
+          <p className="text-xs text-muted-foreground/70">
+            <MapPin className="h-3 w-3 inline mr-1" />
+            {cota.resorts?.location}, {cota.resorts?.state}
+          </p>
+          
+          {cota.description && (
+            <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
+          )}
+
+          {/* Toggle */}
+          <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
+            <span className={cn("text-xs font-semibold uppercase tracking-wide", cota.is_active ? "text-accent" : "text-muted-foreground")}>
+              {cota.is_active ? "● Ativa" : "○ Desativada"}
+            </span>
+            <Switch
+              checked={cota.is_active}
+              onCheckedChange={() => handleToggleActive(cota)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="space-y-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-display font-bold text-foreground">Minhas Cotas</h1>
-            <p className="text-muted-foreground">Gerencie suas cotas de multipropriedade</p>
+            <h1 className="text-2xl md:text-3xl font-display font-bold text-foreground">Minhas Cotas</h1>
+            <p className="text-muted-foreground mt-1">Gerencie suas cotas de hospedagem e ingressos</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => navigate("/dashboard/novo-anuncio")}>
-              <Megaphone className="mr-2 h-4 w-4" />
+            <Button variant="outline" onClick={() => navigate("/dashboard/novo-anuncio")} className="gap-2">
+              <Megaphone className="h-4 w-4" />
               Novo Anúncio
             </Button>
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="gold">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Nova Cota
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md">
+            <Button variant="gold" onClick={handleOpenDialog} className="gap-2 shadow-gold">
+              <Plus className="h-4 w-4" />
+              Nova Cota
+            </Button>
+          </div>
+        </div>
+
+        {/* Stats cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="border-border/50">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Building2 className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{cotas.length}</p>
+                <p className="text-xs text-muted-foreground">Total de Cotas</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <Zap className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{cotas.filter(c => c.is_active).length}</p>
+                <p className="text-xs text-muted-foreground">Ativas</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gold/10 flex items-center justify-center">
+                <Hotel className="h-5 w-5 text-gold" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{hospedagemCotas.length}</p>
+                <p className="text-xs text-muted-foreground">Hospedagem</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <Ticket className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{ingressoCotas.length}</p>
+                <p className="text-xs text-muted-foreground">Ingressos</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {cotas.length === 0 ? (
+          <Card className="border-dashed border-2 border-border/50">
+            <CardContent className="py-16 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
+                <Building2 className="h-8 w-8 text-accent/50" />
+              </div>
+              <h3 className="font-display font-semibold text-foreground text-lg mb-2">Nenhuma cota cadastrada</h3>
+              <p className="text-muted-foreground text-sm max-w-sm mx-auto mb-6">
+                Comece cadastrando uma cota de hospedagem ou um ingresso de acesso para anunciar no marketplace.
+              </p>
+              <Button variant="gold" onClick={handleOpenDialog} className="gap-2 shadow-gold">
+                <Plus className="h-4 w-4" />
+                Cadastrar Primeira Cota
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-8">
+            {/* Hospedagem section */}
+            {hospedagemCotas.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Hotel className="h-5 w-5 text-foreground" />
+                  <h2 className="font-display font-semibold text-lg text-foreground">Hospedagem</h2>
+                  <Badge variant="secondary" className="text-xs">{hospedagemCotas.length}</Badge>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {hospedagemCotas.map(renderCotaCard)}
+                </div>
+              </div>
+            )}
+
+            {/* Ingresso section */}
+            {ingressoCotas.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Ticket className="h-5 w-5 text-accent" />
+                  <h2 className="font-display font-semibold text-lg text-foreground">Ingressos / Acessos</h2>
+                  <Badge variant="secondary" className="text-xs">{ingressoCotas.length}</Badge>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {ingressoCotas.map(renderCotaCard)}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Dialog Nova Cota — Step 1: Choose Type */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <AnimatePresence mode="wait">
+            {dialogStep === "choose-type" ? (
+              <motion.div
+                key="choose-type"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.2 }}
+              >
                 <DialogHeader>
-                  <DialogTitle className="font-display">Cadastrar Nova Cota</DialogTitle>
+                  <DialogTitle className="font-display text-xl">O que você deseja cadastrar?</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreate} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedCotaType("hospedagem"); setDialogStep("form"); }}
+                    className={cn(
+                      "group relative rounded-2xl border-2 p-6 text-left transition-all duration-200 hover:shadow-lg",
+                      "border-border/50 hover:border-primary/40 hover:bg-primary/5"
+                    )}
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <Hotel className="h-7 w-7 text-primary" />
+                    </div>
+                    <h4 className="font-display font-bold text-foreground text-lg mb-2">Hospedagem</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Cota de multipropriedade para aluguel de semana ou venda da cota completa.
+                    </p>
+                    <ArrowRight className="absolute top-6 right-6 h-5 w-5 text-muted-foreground/30 group-hover:text-primary transition-colors" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedCotaType("ingresso"); setDialogStep("form"); }}
+                    className={cn(
+                      "group relative rounded-2xl border-2 p-6 text-left transition-all duration-200 hover:shadow-lg",
+                      "border-border/50 hover:border-accent/40 hover:bg-accent/5"
+                    )}
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                      <Ticket className="h-7 w-7 text-accent" />
+                    </div>
+                    <h4 className="font-display font-bold text-foreground text-lg mb-2">Ingresso / Acesso</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Convites ou acessos a clubes, parques aquáticos e áreas de lazer com controle mensal.
+                    </p>
+                    <ArrowRight className="absolute top-6 right-6 h-5 w-5 text-muted-foreground/30 group-hover:text-accent transition-colors" />
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="form"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.2 }}
+              >
+                <DialogHeader>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setDialogStep("choose-type")}
+                      className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center hover:bg-muted transition-colors"
+                    >
+                      <ArrowRight className="h-4 w-4 rotate-180 text-foreground" />
+                    </button>
+                    <DialogTitle className="font-display text-lg flex items-center gap-2">
+                      {selectedCotaType === "ingresso" ? (
+                        <>
+                          <Ticket className="h-5 w-5 text-accent" />
+                          Cadastrar Ingresso / Acesso
+                        </>
+                      ) : (
+                        <>
+                          <Hotel className="h-5 w-5 text-primary" />
+                          Cadastrar Hospedagem
+                        </>
+                      )}
+                    </DialogTitle>
+                  </div>
+                </DialogHeader>
+                <form onSubmit={handleCreate} className="space-y-4 mt-4">
+                  {/* Resort selector */}
                   <div className="space-y-2">
-                    <Label>Resort</Label>
+                    <Label>Resort / Local</Label>
                     <div ref={resortSearchRef} className="relative">
                       {selectedResort ? (
-                        <div className="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-background">
+                        <div className="flex items-center gap-2 border border-border rounded-lg px-3 py-2.5 bg-background">
                           <MapPin className="h-4 w-4 text-accent shrink-0" />
                           <span className="text-sm flex-1 truncate">
-                            {selectedResort.name} - {selectedResort.location}, {selectedResort.state}
+                            {selectedResort.name} — {selectedResort.location}, {selectedResort.state}
                           </span>
                           <button
                             type="button"
@@ -294,7 +673,7 @@ const CotasPage = () => {
                       )}
 
                       {resortDropdownOpen && !selectedResort && (
-                        <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-md shadow-lg max-h-52 overflow-y-auto">
+                        <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-lg shadow-lg max-h-52 overflow-y-auto">
                           {filteredResorts.length > 0 ? (
                             filteredResorts.map((r) => (
                               <button
@@ -358,10 +737,11 @@ const CotasPage = () => {
                       )}
                     </div>
                   </div>
+
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label>Nº da Unidade</Label>
-                      <Input value={form.unit_number} onChange={(e) => setForm({ ...form, unit_number: e.target.value })} required />
+                      <Label>{selectedCotaType === "ingresso" ? "Código / ID" : "Nº da Unidade"}</Label>
+                      <Input value={form.unit_number} onChange={(e) => setForm({ ...form, unit_number: e.target.value })} required placeholder={selectedCotaType === "ingresso" ? "Ex: PASS-001" : "Ex: 204-B"} />
                     </div>
                     <div className="space-y-2">
                       <Label>Categoria</Label>
@@ -375,105 +755,71 @@ const CotasPage = () => {
                       </Select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label>Quartos</Label>
-                      <Input type="number" min="1" value={form.bedrooms} onChange={(e) => setForm({ ...form, bedrooms: e.target.value })} />
+
+                  {selectedCotaType === "hospedagem" && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label>Quartos</Label>
+                        <Input type="number" min="1" value={form.bedrooms} onChange={(e) => setForm({ ...form, bedrooms: e.target.value })} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Hóspedes</Label>
+                        <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Hóspedes</Label>
-                      <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
+                  )}
+
+                  {selectedCotaType === "ingresso" && (
+                    <div className="space-y-4 p-4 rounded-xl bg-accent/5 border border-accent/20">
+                      <div className="flex items-center gap-2 text-accent">
+                        <Ticket className="h-4 w-4" />
+                        <span className="text-sm font-semibold">Controle de Acessos</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Acessos por mês</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={form.monthly_access_limit}
+                            onChange={(e) => setForm({ ...form, monthly_access_limit: e.target.value })}
+                            required
+                          />
+                          <p className="text-[11px] text-muted-foreground">Quantidade de acessos disponíveis por mês</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Capacidade</Label>
+                          <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
+                          <p className="text-[11px] text-muted-foreground">Pessoas por acesso</p>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-2">
+                        💡 Quando todos os acessos do mês forem utilizados, a cota será desativada automaticamente até o próximo mês ou até você reativá-la manualmente.
+                      </p>
                     </div>
-                  </div>
+                  )}
+
                   <div className="space-y-2">
                     <Label>Descrição</Label>
-                    <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                  </div>
-                  <Button type="submit" variant="gold" className="w-full">Cadastrar Cota</Button>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-
-        {cotas.length === 0 ? (
-          <Card className="shadow-premium border-border/50">
-            <CardContent className="py-12 text-center">
-              <Building2 className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-muted-foreground">Você ainda não cadastrou nenhuma cota.</p>
-              <p className="text-sm text-muted-foreground/70 mt-1">Clique em "Nova Cota" para começar.</p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {cotas.map((cota) => (
-              <Card key={cota.id} className={cn("shadow-premium border-border/50 transition-opacity overflow-hidden", !cota.is_active && "opacity-60")}>
-                {/* Image preview */}
-                <CotaImageManager cotaId={cota.id} ownerId={cota.owner_id} currentUserId={user?.id || ""} compact />
-                <CardContent className="p-5">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="font-display font-semibold text-foreground">{cota.resorts?.name}</h3>
-                      <p className="text-sm text-muted-foreground">Unidade {cota.unit_number}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Badge className={tierStyles[cota.tier]}>
-                        {cota.tier.charAt(0).toUpperCase() + cota.tier.slice(1)}
-                      </Badge>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => { setSelectedCota(cota); setImagesDialogOpen(true); }}>
-                            <ImagePlus className="mr-2 h-4 w-4" />
-                            Gerenciar Fotos
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleEditCota(cota)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setSelectedCota(cota);
-                              setDeleteDialogOpen(true);
-                            }}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {cota.bedrooms} quartos · {cota.max_guests} hóspedes
-                  </p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">
-                    {cota.resorts?.location}, {cota.resorts?.state}
-                  </p>
-                  {cota.description && (
-                    <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
-                  )}
-                  {/* Toggle ativar/desativar */}
-                  <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/50">
-                    <span className={cn("text-xs font-medium", cota.is_active ? "text-accent" : "text-muted-foreground")}>
-                      {cota.is_active ? "Ativa" : "Desativada"}
-                    </span>
-                    <Switch
-                      checked={cota.is_active}
-                      onCheckedChange={() => handleToggleActive(cota)}
+                    <Textarea 
+                      value={form.description} 
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder={selectedCotaType === "ingresso" 
+                        ? "Ex: Acesso ao parque aquático com piscinas, toboáguas e área de lazer..." 
+                        : "Descreva os detalhes da unidade..."
+                      }
                     />
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+                  <Button type="submit" variant="gold" className="w-full gap-2 shadow-gold">
+                    <Plus className="h-4 w-4" />
+                    Cadastrar {selectedCotaType === "ingresso" ? "Ingresso" : "Cota"}
+                  </Button>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog para cadastrar novo resort */}
       <Dialog open={resortDialogOpen} onOpenChange={setResortDialogOpen}>
@@ -537,13 +883,13 @@ const CotasPage = () => {
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
               <Pencil className="h-5 w-5 text-accent" />
-              Editar Cota
+              Editar {selectedCota?.cota_type === 'ingresso' ? 'Ingresso' : 'Cota'}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Nº da Unidade</Label>
+                <Label>{selectedCota?.cota_type === 'ingresso' ? 'Código / ID' : 'Nº da Unidade'}</Label>
                 <Input value={editForm.unit_number} onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })} required />
               </div>
               <div className="space-y-2">
@@ -558,16 +904,24 @@ const CotasPage = () => {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Quartos</Label>
-                <Input type="number" min="1" value={editForm.bedrooms} onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })} />
+            {selectedCota?.cota_type === 'hospedagem' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Quartos</Label>
+                  <Input type="number" min="1" value={editForm.bedrooms} onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Hóspedes</Label>
+                  <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
+                </div>
               </div>
+            )}
+            {selectedCota?.cota_type === 'ingresso' && (
               <div className="space-y-2">
-                <Label>Hóspedes</Label>
-                <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
+                <Label>Acessos por mês</Label>
+                <Input type="number" min="1" value={editForm.monthly_access_limit} onChange={(e) => setEditForm({ ...editForm, monthly_access_limit: e.target.value })} />
               </div>
-            </div>
+            )}
             <div className="space-y-2">
               <Label>Descrição</Label>
               <Textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
@@ -581,9 +935,9 @@ const CotasPage = () => {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir Cota</AlertDialogTitle>
+            <AlertDialogTitle>Excluir {selectedCota?.cota_type === 'ingresso' ? 'Ingresso' : 'Cota'}</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir a cota <strong>{selectedCota?.resorts?.name} - Unidade {selectedCota?.unit_number}</strong>? Esta ação não pode ser desfeita e todos os anúncios vinculados serão afetados.
+              Tem certeza que deseja excluir <strong>{selectedCota?.resorts?.name} - {selectedCota?.cota_type === 'ingresso' ? selectedCota?.unit_number : `Unidade ${selectedCota?.unit_number}`}</strong>? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -601,7 +955,7 @@ const CotasPage = () => {
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
               <ImagePlus className="h-5 w-5 text-accent" />
-              Fotos — {selectedCota?.resorts?.name} (Unidade {selectedCota?.unit_number})
+              Fotos — {selectedCota?.resorts?.name} ({selectedCota?.cota_type === 'ingresso' ? selectedCota?.unit_number : `Unidade ${selectedCota?.unit_number}`})
             </DialogTitle>
           </DialogHeader>
           {selectedCota && (
