@@ -12,6 +12,8 @@ import MarketplacePage from "./pages/MarketplacePage";
 import DashboardPage from "./pages/DashboardPage";
 import CotasPage from "./pages/CotasPage";
 import PropostasPage from "./pages/PropostasPage";
+import MinhasReservasPage from "./pages/MinhasReservasPage";
+import TransacoesPage from "./pages/TransacoesPage";
 import CarteiraPage from "./pages/CarteiraPage";
 import ContratosPage from "./pages/ContratosPage";
 import DocumentosPage from "./pages/DocumentosPage";
@@ -44,6 +46,8 @@ const App = () => (
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/cotas" element={<ProtectedRoute><CotasPage /></ProtectedRoute>} />
             <Route path="/dashboard/propostas" element={<ProtectedRoute><PropostasPage /></ProtectedRoute>} />
+            <Route path="/dashboard/reservas" element={<ProtectedRoute><MinhasReservasPage /></ProtectedRoute>} />
+            <Route path="/dashboard/transacoes" element={<ProtectedRoute><TransacoesPage /></ProtectedRoute>} />
             <Route path="/dashboard/carteira" element={<ProtectedRoute><CarteiraPage /></ProtectedRoute>} />
             <Route path="/dashboard/contratos" element={<ProtectedRoute><ContratosPage /></ProtectedRoute>} />
             <Route path="/dashboard/documentos" element={<ProtectedRoute><DocumentosPage /></ProtectedRoute>} />
