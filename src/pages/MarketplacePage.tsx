@@ -54,7 +54,7 @@ const MarketplacePage = () => {
     const fetchListings = async () => {
       let query = supabase
         .from("listings")
-        .select("*, cotas(*, resorts(*)), listing_plans(*)")
+        .select("*, cotas(*, resorts(*), cota_images(*)), listing_plans(*)")
         .eq("status", "aprovado")
         .eq("is_active", true);
 
@@ -97,8 +97,11 @@ const MarketplacePage = () => {
     { image: resort3, title: "Day Use Piscinas Naturais", resort: "Eco Resort Praia do Forte", location: "Mata de São João, BA", tier: "prata" as const, type: "ingresso" as const, price: "R$ 95", guests: 2, bedrooms: 0, rating: 4.5, lat: -12.572, lng: -38.004, quantity: 6 },
   ];
 
-  const mapItem = (listing: any, i: number) => ({
-    image: resortImages[i % 3],
+  const mapItem = (listing: any, i: number) => {
+    const images = listing.cotas?.cota_images || [];
+    const primaryImage = images.find((img: any) => img.is_primary)?.image_url || images[0]?.image_url || resortImages[i % 3];
+    return {
+    image: primaryImage,
     title: listing.cotas?.unit_number || "Unidade",
     resort: listing.cotas?.resorts?.name || "Resort",
     location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
@@ -112,7 +115,8 @@ const MarketplacePage = () => {
     lng: listing.cotas?.resorts?.longitude,
     boostPlan: listing.listing_plans?.name || null,
     quantity: listing.quantity,
-  });
+  };
+  };
 
   const rawDisplayData = showMock ? mockData : filtered.map(mapItem);
 
