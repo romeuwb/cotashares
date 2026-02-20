@@ -222,8 +222,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {/* ── Main area ── */}
       <div className="flex-1 flex flex-col min-w-0 dashboard-theme bg-background">
         {/* Top bar — only hamburger + user info */}
-        <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
-          <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground/70 hover:text-accent transition-colors">
+        <header className="h-14 bg-primary border-b border-primary/80 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
+          <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-primary-foreground/70 hover:text-accent transition-colors">
             <Menu className="h-5 w-5" />
           </button>
 
@@ -232,8 +232,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           <div className="flex items-center gap-3">
             <NotificationBell />
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium text-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
-              <p className="text-xs text-muted-foreground">{user?.email}</p>
+              <p className="text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
+              <p className="text-xs text-primary-foreground/50">{user?.email}</p>
             </div>
             <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center">
               <User className="h-4 w-4 text-accent-foreground" />
