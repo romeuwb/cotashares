@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,37 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CreditCard, ShieldCheck, Settings2, Percent, Eye, EyeOff } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CreditCard, ShieldCheck, Settings2, Percent, Eye, EyeOff, Tag, Pencil, Star, Crown, Gem } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+
+type ListingPlan = {
+  id: string;
+  name: string;
+  display_name: string;
+  description: string | null;
+  daily_rate: number;
+  badge_color: string | null;
+  is_active: boolean;
+  sort_priority: number;
+  billing_type: string;
+};
+
+const billingLabels: Record<string, string> = {
+  daily: "Por dia (R$/dia)",
+  percentage: "Percentual (% da venda)",
+  fixed: "Taxa fixa única (R$)",
+};
+
+const planIcons: Record<string, React.ReactNode> = {
+  basico: <Tag className="h-5 w-5 text-muted-foreground" />,
+  destaque: <Star className="h-5 w-5 text-gold" />,
+  premium: <Crown className="h-5 w-5 text-accent" />,
+};
 
 const AdminGatewayPage = () => {
   const [gateway, setGateway] = useState("mercado_pago");
@@ -27,8 +55,75 @@ const AdminGatewayPage = () => {
     escrowDays: "7",
   });
 
+  // Listing Plans state
+  const [plans, setPlans] = useState<ListingPlan[]>([]);
+  const [loadingPlans, setLoadingPlans] = useState(true);
+  const [editPlan, setEditPlan] = useState<ListingPlan | null>(null);
+  const [editForm, setEditForm] = useState({
+    display_name: "",
+    description: "",
+    daily_rate: "",
+    billing_type: "daily",
+    is_active: true,
+  });
+
+  const fetchPlans = async () => {
+    const { data } = await supabase
+      .from("listing_plans")
+      .select("*")
+      .order("sort_priority");
+    if (data) setPlans(data as unknown as ListingPlan[]);
+    setLoadingPlans(false);
+  };
+
+  useEffect(() => {
+    fetchPlans();
+  }, []);
+
+  const openEditPlan = (plan: ListingPlan) => {
+    setEditPlan(plan);
+    setEditForm({
+      display_name: plan.display_name,
+      description: plan.description || "",
+      daily_rate: String(plan.daily_rate),
+      billing_type: plan.billing_type || "daily",
+      is_active: plan.is_active,
+    });
+  };
+
+  const handleSavePlan = async () => {
+    if (!editPlan) return;
+    const { error } = await supabase
+      .from("listing_plans")
+      .update({
+        display_name: editForm.display_name,
+        description: editForm.description || null,
+        daily_rate: parseFloat(editForm.daily_rate) || 0,
+        billing_type: editForm.billing_type,
+        is_active: editForm.is_active,
+      })
+      .eq("id", editPlan.id);
+
+    if (error) {
+      toast.error("Erro ao salvar plano: " + error.message);
+    } else {
+      toast.success("Plano atualizado com sucesso!");
+      setEditPlan(null);
+      fetchPlans();
+    }
+  };
+
   const handleSave = () => {
     toast.success("Configurações salvas com sucesso! (Simulação)");
+  };
+
+  const formatRate = (plan: ListingPlan) => {
+    if (plan.daily_rate === 0) return "Gratuito";
+    const type = plan.billing_type || "daily";
+    if (type === "daily") return `R$ ${plan.daily_rate.toFixed(2)}/dia`;
+    if (type === "percentage") return `${plan.daily_rate}%`;
+    if (type === "fixed") return `R$ ${plan.daily_rate.toFixed(2)}`;
+    return `R$ ${plan.daily_rate.toFixed(2)}`;
   };
 
   return (
@@ -36,8 +131,145 @@ const AdminGatewayPage = () => {
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">Configuração de Pagamento</h1>
-          <p className="text-muted-foreground">Gerencie o gateway de pagamento e taxas da plataforma</p>
+          <p className="text-muted-foreground">Gerencie o gateway de pagamento, taxas e planos de visibilidade</p>
         </div>
+
+        {/* Listing Plans Management */}
+        <Card className="shadow-premium border-border/50">
+          <CardHeader>
+            <CardTitle className="font-display flex items-center gap-2">
+              <Gem className="h-5 w-5 text-accent" />
+              Planos de Visibilidade
+            </CardTitle>
+            <CardDescription>Edite os planos de destaque que os vendedores podem escolher ao criar anúncios</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loadingPlans ? (
+              <p className="text-sm text-muted-foreground">Carregando planos...</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {plans.map((plan) => (
+                  <div
+                    key={plan.id}
+                    className={cn(
+                      "relative rounded-xl border p-4 space-y-3 transition-all",
+                      !plan.is_active && "opacity-50",
+                      plan.name === "premium"
+                        ? "border-accent/40 bg-accent/5"
+                        : plan.name === "destaque"
+                        ? "border-gold/30 bg-gold/5"
+                        : "border-border bg-card"
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {planIcons[plan.name] || <Tag className="h-5 w-5" />}
+                        <h3 className="font-semibold text-foreground">{plan.display_name}</h3>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => openEditPlan(plan)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{plan.description}</p>
+                    <div className="pt-1">
+                      <span className={cn(
+                        "text-sm font-bold",
+                        plan.daily_rate === 0 ? "text-green-600" : "text-accent"
+                      )}>
+                        {formatRate(plan)}
+                      </span>
+                      {plan.billing_type && plan.daily_rate > 0 && (
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          Cobrança: {billingLabels[plan.billing_type] || plan.billing_type}
+                        </p>
+                      )}
+                    </div>
+                    {!plan.is_active && (
+                      <Badge variant="secondary" className="text-[10px]">Inativo</Badge>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Edit Plan Dialog */}
+        <Dialog open={!!editPlan} onOpenChange={(open) => !open && setEditPlan(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-display">
+                Editar Plano — {editPlan?.display_name}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 pt-2">
+              <div className="space-y-1.5">
+                <Label>Nome de Exibição</Label>
+                <Input
+                  value={editForm.display_name}
+                  onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Descrição</Label>
+                <Textarea
+                  value={editForm.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  rows={3}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Tipo de Cobrança</Label>
+                <Select value={editForm.billing_type} onValueChange={(v) => setEditForm({ ...editForm, billing_type: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="daily">Por dia (R$/dia)</SelectItem>
+                    <SelectItem value="percentage">Percentual da venda (%)</SelectItem>
+                    <SelectItem value="fixed">Taxa fixa única (R$)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>
+                  {editForm.billing_type === "daily"
+                    ? "Valor por dia (R$)"
+                    : editForm.billing_type === "percentage"
+                    ? "Percentual (%)"
+                    : "Valor fixo (R$)"}
+                </Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.daily_rate}
+                  onChange={(e) => setEditForm({ ...editForm, daily_rate: e.target.value })}
+                />
+              </div>
+              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Plano ativo</p>
+                  <p className="text-xs text-muted-foreground">Desative para ocultar este plano dos vendedores</p>
+                </div>
+                <Switch
+                  checked={editForm.is_active}
+                  onCheckedChange={(v) => setEditForm({ ...editForm, is_active: v })}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setEditPlan(null)}>Cancelar</Button>
+                <Button variant="gold" onClick={handleSavePlan}>Salvar Plano</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Gateway Selection */}
         <Card className="shadow-premium border-border/50">
