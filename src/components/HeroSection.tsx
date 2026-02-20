@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, MapPin, Calendar } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import heroImage from "@/assets/hero-resort.jpg";
@@ -9,12 +9,10 @@ import heroImage from "@/assets/hero-resort.jpg";
 const HeroSection = () => {
   const navigate = useNavigate();
   const [destination, setDestination] = useState("");
-  const [date, setDate] = useState("");
 
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (destination) params.set("q", destination);
-    if (date) params.set("data", date);
     navigate(`/marketplace?${params.toString()}`);
   };
 
@@ -55,7 +53,7 @@ const HeroSection = () => {
           </div>
         </motion.div>
 
-        {/* Functional Search bar - focused on location & date */}
+        {/* Search bar - focused on location */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -64,9 +62,9 @@ const HeroSection = () => {
         >
           <form
             onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-3"
+            className="flex flex-col sm:flex-row gap-3"
           >
-            <div className="relative md:col-span-1">
+            <div className="relative flex-1">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
               <Input
                 placeholder="Resort, cidade ou estado..."
@@ -75,17 +73,7 @@ const HeroSection = () => {
                 className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
               />
             </div>
-            <div className="relative md:col-span-1">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
-              <Input
-                type="date"
-                placeholder="Data de check-in"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-            <Button type="submit" variant="gold" className="h-12">
+            <Button type="submit" variant="gold" className="h-12 px-8">
               <Search className="mr-2 h-4 w-4" />
               Buscar
             </Button>
