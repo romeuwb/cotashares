@@ -18,6 +18,8 @@ import DocumentosPage from "./pages/DocumentosPage";
 import AdminModeracaoPage from "./pages/AdminModeracaoPage";
 import AdminFinanceiroPage from "./pages/AdminFinanceiroPage";
 import AdminMetricasPage from "./pages/AdminMetricasPage";
+import AdminGatewayPage from "./pages/AdminGatewayPage";
+import CheckoutPage from "./pages/CheckoutPage";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +43,8 @@ const App = () => (
             <Route path="/admin/moderacao" element={<ProtectedRoute requiredRole="admin"><AdminModeracaoPage /></ProtectedRoute>} />
             <Route path="/admin/financeiro" element={<ProtectedRoute requiredRole="admin"><AdminFinanceiroPage /></ProtectedRoute>} />
             <Route path="/admin/metricas" element={<ProtectedRoute requiredRole="admin"><AdminMetricasPage /></ProtectedRoute>} />
+            <Route path="/admin/gateway" element={<ProtectedRoute requiredRole="admin"><AdminGatewayPage /></ProtectedRoute>} />
+            <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

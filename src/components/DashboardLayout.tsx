@@ -28,6 +28,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     // Admin
     { label: "Moderação", href: "/admin/moderacao", icon: ShieldCheck, show: isAdmin },
     { label: "Financeiro", href: "/admin/financeiro", icon: Wallet, show: isAdmin },
+    { label: "Gateway", href: "/admin/gateway", icon: Home, show: isAdmin },
     { label: "Métricas", href: "/admin/metricas", icon: BarChart3, show: isAdmin },
   ];
 
