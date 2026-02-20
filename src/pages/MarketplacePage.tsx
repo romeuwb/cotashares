@@ -57,7 +57,7 @@ const MarketplacePage = () => {
     const fetchListings = async () => {
       let query = supabase
         .from("listings")
-        .select("*, cotas(*, resorts(*))")
+        .select("*, cotas(*, resorts(*)), listing_plans(*)")
         .eq("status", "aprovado")
         .eq("is_active", true);
 
@@ -66,7 +66,16 @@ const MarketplacePage = () => {
       }
 
       const { data } = await query.order("created_at", { ascending: false });
-      setListings(data || []);
+      
+      // Sort: boosted listings first (by plan priority), then by date
+      const sorted = (data || []).sort((a: any, b: any) => {
+        const now = new Date().toISOString();
+        const aBoosted = a.boost_end && a.boost_end > now ? (a.listing_plans?.sort_priority || 0) : 0;
+        const bBoosted = b.boost_end && b.boost_end > now ? (b.listing_plans?.sort_priority || 0) : 0;
+        return bBoosted - aBoosted;
+      });
+      
+      setListings(sorted);
       setLoading(false);
     };
     fetchListings();
@@ -102,6 +111,7 @@ const MarketplacePage = () => {
     rating: 4.5,
     lat: listing.cotas?.resorts?.latitude,
     lng: listing.cotas?.resorts?.longitude,
+    boostPlan: listing.listing_plans?.name || null,
   });
 
   const rawDisplayData = showMock ? mockData : filtered.map(mapItem);

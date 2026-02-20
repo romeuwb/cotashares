@@ -140,13 +140,55 @@ export type Database = {
           },
         ]
       }
+      listing_plans: {
+        Row: {
+          badge_color: string | null
+          created_at: string
+          daily_rate: number
+          description: string | null
+          display_name: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_priority: number
+        }
+        Insert: {
+          badge_color?: string | null
+          created_at?: string
+          daily_rate?: number
+          description?: string | null
+          display_name: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_priority?: number
+        }
+        Update: {
+          badge_color?: string | null
+          created_at?: string
+          daily_rate?: number
+          description?: string | null
+          display_name?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_priority?: number
+        }
+        Relationships: []
+      }
       listings: {
         Row: {
+          boost_days: number | null
+          boost_end: string | null
+          boost_fee: number | null
+          boost_payment_method: string | null
+          boost_start: string | null
           cota_id: string
           created_at: string
           description: string | null
           id: string
           is_active: boolean
+          plan_id: string | null
           price: number
           seller_id: string
           status: Database["public"]["Enums"]["listing_status"]
@@ -156,11 +198,17 @@ export type Database = {
           week_start: string | null
         }
         Insert: {
+          boost_days?: number | null
+          boost_end?: string | null
+          boost_fee?: number | null
+          boost_payment_method?: string | null
+          boost_start?: string | null
           cota_id: string
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          plan_id?: string | null
           price: number
           seller_id: string
           status?: Database["public"]["Enums"]["listing_status"]
@@ -170,11 +218,17 @@ export type Database = {
           week_start?: string | null
         }
         Update: {
+          boost_days?: number | null
+          boost_end?: string | null
+          boost_fee?: number | null
+          boost_payment_method?: string | null
+          boost_start?: string | null
           cota_id?: string
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          plan_id?: string | null
           price?: number
           seller_id?: string
           status?: Database["public"]["Enums"]["listing_status"]
@@ -189,6 +243,13 @@ export type Database = {
             columns: ["cota_id"]
             isOneToOne: false
             referencedRelation: "cotas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "listing_plans"
             referencedColumns: ["id"]
           },
         ]
