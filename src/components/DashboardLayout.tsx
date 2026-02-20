@@ -62,7 +62,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Sidebar */}
       <aside
          className={cn(
-           "fixed inset-y-0 left-0 z-50 w-64 bg-primary transform transition-transform duration-200 md:relative md:translate-x-0 flex flex-col",
+           "fixed inset-y-0 left-0 z-50 w-64 bg-primary transform transition-transform duration-200 md:relative md:translate-x-0 flex flex-col overflow-hidden",
            sidebarOpen ? "translate-x-0" : "-translate-x-full"
          )}
       >
