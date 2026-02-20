@@ -140,6 +140,9 @@ const CotasPage = () => {
       if (resortSearchRef.current && !resortSearchRef.current.contains(e.target as Node)) {
         setResortDropdownOpen(false);
       }
+      if (editResortSearchRef.current && !editResortSearchRef.current.contains(e.target as Node)) {
+        setEditResortDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -234,6 +237,7 @@ const CotasPage = () => {
   const handleEditCota = (cota: any) => {
     setSelectedCota(cota);
     setEditForm({
+      resort_id: cota.resort_id || "",
       unit_number: cota.unit_number,
       tier: cota.tier,
       bedrooms: String(cota.bedrooms),
@@ -243,6 +247,8 @@ const CotasPage = () => {
       suggested_price: cota.suggested_price ? String(cota.suggested_price) : "",
       virtual_tour_url: cota.virtual_tour_url || "",
     });
+    setEditResortSearch("");
+    setEditResortDropdownOpen(false);
     setEditDialogOpen(true);
   };
 
@@ -270,6 +276,7 @@ const CotasPage = () => {
   };
 
   const [editForm, setEditForm] = useState({
+    resort_id: "",
     unit_number: "",
     tier: "prata",
     bedrooms: "1",
@@ -279,6 +286,9 @@ const CotasPage = () => {
     suggested_price: "",
     virtual_tour_url: "",
   });
+  const [editResortSearch, setEditResortSearch] = useState("");
+  const [editResortDropdownOpen, setEditResortDropdownOpen] = useState(false);
+  const editResortSearchRef = useRef<HTMLDivElement>(null);
   const [tourDialogOpen, setTourDialogOpen] = useState(false);
   const [tourUrl, setTourUrl] = useState("");
   const [tourTab, setTourTab] = useState<"link" | "youtube" | "photo360">("link");
@@ -290,6 +300,7 @@ const CotasPage = () => {
     e.preventDefault();
     if (!selectedCota) return;
     const updateData: any = {
+      resort_id: editForm.resort_id,
       unit_number: editForm.unit_number,
       tier: editForm.tier as "diamante" | "ouro" | "prata",
       bedrooms: parseInt(editForm.bedrooms),
@@ -1063,7 +1074,7 @@ const CotasPage = () => {
 
       {/* Dialog para editar cota — COMPLETO */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
               <Pencil className="h-5 w-5 text-accent" />
@@ -1071,6 +1082,87 @@ const CotasPage = () => {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4">
+            {/* Resort selector */}
+            <div className="space-y-2">
+              <Label>Resort / Local</Label>
+              <div ref={editResortSearchRef} className="relative">
+                {(() => {
+                  const editSelectedResort = resorts.find((r) => r.id === editForm.resort_id);
+                  if (editSelectedResort) {
+                    return (
+                      <div className="flex items-center gap-2 border border-border rounded-lg px-3 py-2.5 bg-background">
+                        <MapPin className="h-4 w-4 text-accent shrink-0" />
+                        <span className="text-sm flex-1 truncate">
+                          {editSelectedResort.name} — {editSelectedResort.location}, {editSelectedResort.state}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditForm({ ...editForm, resort_id: "" });
+                            setEditResortSearch("");
+                            setEditResortDropdownOpen(true);
+                          }}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        value={editResortSearch}
+                        onChange={(e) => {
+                          setEditResortSearch(e.target.value);
+                          setEditResortDropdownOpen(true);
+                        }}
+                        onFocus={() => setEditResortDropdownOpen(true)}
+                        placeholder="Buscar resort por nome, cidade ou estado..."
+                        className="pl-9"
+                      />
+                    </div>
+                  );
+                })()}
+
+                {editResortDropdownOpen && !editForm.resort_id && (() => {
+                  const q = editResortSearch.toLowerCase();
+                  const filtered = q ? resorts.filter(
+                    (r) => r.name.toLowerCase().includes(q) || r.location.toLowerCase().includes(q) || r.state.toLowerCase().includes(q)
+                  ) : resorts;
+                  return (
+                    <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-lg shadow-lg max-h-52 overflow-y-auto">
+                      {filtered.length > 0 ? (
+                        filtered.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              setEditForm({ ...editForm, resort_id: r.id });
+                              setEditResortSearch("");
+                              setEditResortDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition-colors flex items-center gap-2"
+                          >
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span>
+                              <span className="font-medium">{r.name}</span>
+                              <span className="text-muted-foreground"> — {r.location}, {r.state}</span>
+                            </span>
+                          </button>
+                        ))
+                      ) : (
+                        <div className="p-3 text-center">
+                          <p className="text-sm text-muted-foreground">Nenhum resort encontrado.</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>{selectedCota?.cota_type === 'ingresso' ? 'Código / ID' : 'Nº da Unidade'}</Label>
