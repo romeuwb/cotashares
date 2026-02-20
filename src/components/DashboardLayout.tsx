@@ -98,17 +98,10 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        {/* Logo row — always visible, never collapses away */}
-        <div className={cn(
-          "flex items-center h-14 shrink-0 border-b border-primary-foreground/10",
-          collapsed ? "justify-center px-2" : "justify-between px-4"
-        )}>
+        {/* Logo row — ALWAYS full, never affected by collapse */}
+        <div className="flex items-center h-14 shrink-0 justify-between px-4">
           <Link to="/" className="font-display font-bold text-primary-foreground text-lg whitespace-nowrap">
-            {collapsed ? (
-              <span className="text-accent">C</span>
-            ) : (
-              <>Cota<span className="text-accent">Share</span></>
-            )}
+            Cota<span className="text-accent">Share</span>
           </Link>
 
           {/* Close button — mobile only */}
@@ -117,8 +110,29 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </button>
         </div>
 
-        {/* Mode indicator */}
-        <div className={cn("shrink-0", collapsed ? "px-2 pt-3 pb-1" : "px-3 pt-3 pb-1")}>
+        {/* Collapse toggle + Mode indicator */}
+        <div className={cn("shrink-0 space-y-2", collapsed ? "px-2 pb-1" : "px-3 pb-1")}>
+          {/* Collapse toggle — desktop only, sits above mode indicator */}
+          <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setCollapsed(!collapsed)}
+                className={cn(
+                  "hidden md:flex items-center gap-3 w-full rounded-lg text-sm transition-colors",
+                  "text-primary-foreground/50 hover:bg-primary-foreground/8 hover:text-primary-foreground",
+                  collapsed ? "justify-center px-2 py-2" : "px-3 py-2"
+                )}
+              >
+                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                {!collapsed && <span>Recolher</span>}
+              </button>
+            </TooltipTrigger>
+            {collapsed && (
+              <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
+            )}
+          </Tooltip>
+
+          {/* Mode indicator */}
           {collapsed ? (
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
@@ -154,28 +168,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           ))}
         </nav>
 
-        {/* Bottom actions */}
-        <div className={cn("border-t border-primary-foreground/10 space-y-1 mt-auto shrink-0", collapsed ? "p-2" : "p-3")}>
-          {/* Collapse toggle — desktop only */}
-          <Tooltip delayDuration={0}>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => setCollapsed(!collapsed)}
-                className={cn(
-                  "hidden md:flex items-center gap-3 w-full rounded-lg text-sm transition-colors",
-                  "text-primary-foreground/50 hover:bg-primary-foreground/8 hover:text-primary-foreground",
-                  collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
-                )}
-              >
-                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-                {!collapsed && <span>Recolher</span>}
-              </button>
-            </TooltipTrigger>
-            {collapsed && (
-              <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
-            )}
-          </Tooltip>
-
+        {/* Bottom actions — no visible border */}
+        <div className={cn("space-y-1 mt-auto shrink-0", collapsed ? "p-2" : "p-3")}>
           {/* Admin toggle */}
           {isAdmin && (
             <Tooltip delayDuration={0}>
@@ -228,7 +222,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {/* ── Main area ── */}
       <div className="flex-1 flex flex-col min-w-0 dashboard-theme bg-background">
         {/* Top bar — only hamburger + user info */}
-        <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
+        <header className="h-14 bg-card/50 border-b border-border/30 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
           <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground hover:text-accent transition-colors">
             <Menu className="h-5 w-5" />
           </button>
