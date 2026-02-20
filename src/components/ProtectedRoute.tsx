@@ -1,16 +1,19 @@
 import { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfileComplete } from "@/hooks/useProfileComplete";
 
 interface ProtectedRouteProps {
   children: ReactNode;
   requiredRole?: string;
+  skipProfileCheck?: boolean;
 }
 
-const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
+const ProtectedRoute = ({ children, requiredRole, skipProfileCheck }: ProtectedRouteProps) => {
   const { user, loading, hasRole } = useAuth();
+  const { isComplete, loading: profileLoading } = useProfileComplete();
 
-  if (loading) {
+  if (loading || profileLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin" />
@@ -19,6 +22,11 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   }
 
   if (!user) return <Navigate to="/auth" replace />;
+  
+  if (!skipProfileCheck && isComplete === false) {
+    return <Navigate to="/completar-perfil" replace />;
+  }
+
   if (requiredRole && !hasRole(requiredRole)) return <Navigate to="/dashboard" replace />;
 
   return <>{children}</>;
