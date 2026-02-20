@@ -83,19 +83,7 @@ const PropertyCard = ({
           : "border-border/40 hover:border-accent/30"
       )}
     >
-      {/* Boost badge */}
-      {isPremium && (
-        <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-r from-accent to-accent/80 text-accent-foreground text-[10px] font-bold uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1">
-          <Crown className="h-3 w-3" />
-          Premium
-        </div>
-      )}
-      {isDestaque && (
-        <div className="absolute top-0 left-0 right-0 z-20 bg-gradient-to-r from-gold to-gold/80 text-primary text-[10px] font-bold uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1">
-          <Sparkles className="h-3 w-3" />
-          Destaque
-        </div>
-      )}
+      {/* Boost badge - inside image area, not overlapping top badges */}
 
       {/* Image Section */}
       <div className="relative aspect-[16/10] overflow-hidden">
@@ -106,6 +94,20 @@ const PropertyCard = ({
           loading="lazy"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+
+        {/* Boost badge inside image */}
+        {isPremium && (
+          <div className="absolute bottom-3 left-3 z-20 bg-gradient-to-r from-accent to-accent/80 text-accent-foreground text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 shadow-lg">
+            <Crown className="h-3 w-3" />
+            Premium
+          </div>
+        )}
+        {isDestaque && (
+          <div className="absolute bottom-3 left-3 z-20 bg-gradient-to-r from-gold to-gold/80 text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 shadow-lg">
+            <Sparkles className="h-3 w-3" />
+            Destaque
+          </div>
+        )}
 
         {/* Top badges */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5">
