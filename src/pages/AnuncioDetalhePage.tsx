@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MapPin, BedDouble, Users, Star, ChevronLeft, ChevronRight, Shield, Calendar, MessageSquare, Send, Video, ExternalLink, X } from "lucide-react";
+import { MapPin, BedDouble, Users, Star, ChevronLeft, ChevronRight, Shield, Clock, MessageSquare, Send, Video, ExternalLink, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { parseYouTubeUrl } from "@/lib/youtubeUtils";
@@ -19,7 +19,13 @@ import resort1 from "@/assets/resort-1.jpg";
 const PhotoSphere360 = lazy(() => import("@/components/PhotoSphere360"));
 
 const tierLabels = { diamante: "Diamante", ouro: "Ouro", prata: "Prata" };
-const typeLabels = { aluguel: "Aluguel Temporada", venda: "Venda de Cota", ingresso: "Ingresso / Acesso" };
+const typeLabels = { aluguel: "Aluguel", venda: "Venda de Cota", ingresso: "Ingresso / Acesso" };
+const rentalPeriodLabels: Record<string, string> = {
+  diaria: "diária",
+  semana: "semana",
+  quinzena: "quinzena",
+  mes: "mês",
+};
 
 const AnuncioDetalhePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -259,11 +265,18 @@ const AnuncioDetalhePage = () => {
                 </div>
               )}
 
-              {/* Week info */}
-              {listing.type === "aluguel" && (listing.week_start || listing.week_end) && (
+              {/* Period + Week info for aluguel */}
+              {listing.type === "aluguel" && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  <span>Período: {listing.week_start} a {listing.week_end}</span>
+                  <Clock className="h-4 w-4" />
+                  <span>
+                    Período: <strong className="text-foreground capitalize">
+                      {rentalPeriodLabels[listing.rental_period] || "semana"}
+                    </strong>
+                    {(listing.week_start || listing.week_end) && (
+                      <> — {listing.week_start} a {listing.week_end}</>
+                    )}
+                  </span>
                 </div>
               )}
 
@@ -296,7 +309,9 @@ const AnuncioDetalhePage = () => {
                       R$ {Number(listing.price).toLocaleString("pt-BR")}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {listing.type === "aluguel" ? "/semana" : listing.type === "ingresso" ? "/acesso" : ""}
+                      {listing.type === "aluguel"
+                        ? `/${rentalPeriodLabels[listing.rental_period] || "semana"}`
+                        : listing.type === "ingresso" ? "/acesso" : ""}
                     </p>
                   </div>
 

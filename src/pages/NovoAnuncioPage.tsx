@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Sparkles, Tag, ArrowRight, CreditCard, Receipt, Ticket, Users, Info } from "lucide-react";
+import { Crown, Sparkles, Tag, ArrowRight, CreditCard, Receipt, Ticket, Users, Info, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,7 @@ const NovoAnuncioPage = () => {
     boost_payment_method: "repasse",
     quantity: "",
     access_description: "",
+    rental_period: "semana" as "diaria" | "semana" | "quinzena" | "mes",
   });
 
   const selectedCota = cotas.find((c) => c.id === form.cota_id);
@@ -109,6 +110,7 @@ const NovoAnuncioPage = () => {
       boost_payment_method: form.boost_payment_method,
       quantity: form.type === "ingresso" && form.quantity ? parseInt(form.quantity) : null,
       access_description: form.type === "ingresso" ? form.access_description || null : null,
+      rental_period: form.type === "aluguel" ? form.rental_period : null,
       status: "pendente" as const,
     }]);
 
@@ -209,7 +211,7 @@ const NovoAnuncioPage = () => {
                   >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="aluguel">Aluguel (semana)</SelectItem>
+                      <SelectItem value="aluguel">Aluguel</SelectItem>
                       <SelectItem value="venda">Venda (cota)</SelectItem>
                       <SelectItem value="ingresso">
                         <span className="flex items-center gap-1.5">
@@ -233,6 +235,42 @@ const NovoAnuncioPage = () => {
                   />
                 </div>
               </div>
+
+              {/* Período de locação — somente para aluguel */}
+              {form.type === "aluguel" && (
+                <div className="space-y-3 p-4 rounded-xl bg-secondary/40 border border-border/50">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Clock className="h-4 w-4 text-primary" />
+                    Período de Locação
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { value: "diaria", label: "Diária", sub: "por dia" },
+                      { value: "semana", label: "Semana", sub: "7 dias" },
+                      { value: "quinzena", label: "Quinzena", sub: "15 dias" },
+                      { value: "mes", label: "Mês", sub: "30 dias" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setForm({ ...form, rental_period: opt.value as typeof form.rental_period })}
+                        className={cn(
+                          "flex flex-col items-center py-3 px-2 rounded-xl border-2 transition-all duration-200 text-center",
+                          form.rental_period === opt.value
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border/50 text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
+                        )}
+                      >
+                        <span className="font-semibold text-sm">{opt.label}</span>
+                        <span className="text-[10px] mt-0.5 opacity-70">{opt.sub}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    O preço informado acima será cobrado <strong>por {form.rental_period === "diaria" ? "dia" : form.rental_period === "semana" ? "semana" : form.rental_period === "quinzena" ? "quinzena" : "mês"}</strong>.
+                  </p>
+                </div>
+              )}
 
               {/* Ingresso-specific fields */}
               {isIngresso && (
