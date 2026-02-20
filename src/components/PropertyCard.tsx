@@ -20,11 +20,17 @@ interface PropertyCardProps {
   boostPlan?: "basico" | "destaque" | "premium" | null;
   quantity?: number;
   hasVirtualTour?: boolean;
+  rentalPeriod?: string;
 }
 
 const tierLabels = { diamante: "Diamante", ouro: "Ouro", prata: "Prata" };
 const typeLabels = { aluguel: "Aluguel", venda: "Venda", ingresso: "Ingresso" };
-const priceLabels = { aluguel: "/semana", venda: "", ingresso: "/acesso" };
+const rentalPeriodLabels: Record<string, string> = {
+  diaria: "/diária",
+  semana: "/semana",
+  quinzena: "/quinzena",
+  mes: "/mês",
+};
 
 const PropertyCard = ({
   id,
@@ -42,6 +48,7 @@ const PropertyCard = ({
   boostPlan,
   quantity,
   hasVirtualTour,
+  rentalPeriod,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
   const isPremium = boostPlan === "premium";
@@ -157,7 +164,9 @@ const PropertyCard = ({
         {/* Row 5: Price */}
         <p className="pt-1">
           <span className="font-bold text-[15px] text-foreground">{price}</span>
-          <span className="text-sm text-muted-foreground">{priceLabels[type]}</span>
+          <span className="text-sm text-muted-foreground">
+            {type === "venda" ? "" : type === "ingresso" ? "/acesso" : rentalPeriodLabels[rentalPeriod || "semana"] || "/semana"}
+          </span>
         </p>
       </div>
       </Wrapper>
