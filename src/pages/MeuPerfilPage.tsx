@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { User, MapPin, Save } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { User, MapPin, Save, Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -55,7 +56,11 @@ const MeuPerfilPage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
   const [form, setForm] = useState({
     full_name: "",
     cpf: "",
@@ -85,6 +90,7 @@ const MeuPerfilPage = () => {
           address_city: data.address_city || "",
           address_state: data.address_state || "",
         });
+        setAvatarUrl(data.avatar_url || null);
       }
       setLoading(false);
     });
@@ -111,6 +117,61 @@ const MeuPerfilPage = () => {
         }));
       }
     } catch {}
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecione uma imagem válida");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("A imagem deve ter no máximo 5MB");
+      return;
+    }
+
+    setUploadingAvatar(true);
+
+    // Remove old avatar if exists
+    if (avatarUrl) {
+      const oldPath = avatarUrl.split(`/avatars/`)[1];
+      if (oldPath) {
+        await supabase.storage.from("avatars").remove([oldPath]);
+      }
+    }
+
+    const ext = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast.error("Erro ao enviar imagem: " + uploadError.message);
+      setUploadingAvatar(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const newUrl = urlData.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ avatar_url: newUrl })
+      .eq("user_id", user.id);
+
+    if (updateError) {
+      toast.error("Erro ao salvar avatar: " + updateError.message);
+    } else {
+      setAvatarUrl(newUrl);
+      toast.success("Foto de perfil atualizada!");
+    }
+
+    setUploadingAvatar(false);
+    if (avatarInputRef.current) avatarInputRef.current.value = "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -144,7 +205,17 @@ const MeuPerfilPage = () => {
   const FieldError = ({ field }: { field: string }) =>
     errors[field] ? <p className="text-sm text-destructive">{errors[field]}</p> : null;
 
-  if (loading) return <DashboardLayout><div className="flex items-center justify-center h-64"><p className="text-muted-foreground">Carregando...</p></div></DashboardLayout>;
+  const initials = form.full_name
+    ? form.full_name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+    : user?.email?.[0]?.toUpperCase() ?? "?";
+
+  if (loading) return (
+    <DashboardLayout>
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">Carregando...</p>
+      </div>
+    </DashboardLayout>
+  );
 
   return (
     <DashboardLayout>
@@ -154,7 +225,71 @@ const MeuPerfilPage = () => {
           <p className="text-muted-foreground">Visualize e edite suas informações pessoais</p>
         </div>
 
+        {/* Avatar Card */}
+        <Card className="shadow-premium border-border/50">
+          <CardContent className="pt-6">
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              {/* Avatar with upload overlay */}
+              <div className="relative group shrink-0">
+                <Avatar className="h-24 w-24 ring-2 ring-accent/30 ring-offset-2 ring-offset-background">
+                  <AvatarImage src={avatarUrl ?? undefined} alt={form.full_name} className="object-cover" />
+                  <AvatarFallback className="text-2xl font-bold bg-accent/10 text-accent">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+
+                {/* Overlay button */}
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  className="absolute inset-0 rounded-full bg-foreground/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                  aria-label="Alterar foto de perfil"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-6 w-6 text-background animate-spin" />
+                  ) : (
+                    <Camera className="h-6 w-6 text-background" />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex-1 text-center sm:text-left space-y-2">
+                <div>
+                  <p className="font-semibold text-foreground text-lg">{form.full_name || "Seu nome"}</p>
+                  <p className="text-sm text-muted-foreground">{user?.email}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  className="gap-2"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Camera className="h-4 w-4" />
+                  )}
+                  {uploadingAvatar ? "Enviando..." : "Alterar foto"}
+                </Button>
+                <p className="text-xs text-muted-foreground">JPG, PNG ou WEBP · máx. 5MB</p>
+              </div>
+            </div>
+
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarUpload}
+            />
+          </CardContent>
+        </Card>
+
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Personal Data */}
           <Card className="shadow-premium border-border/50">
             <CardHeader>
               <CardTitle className="font-display flex items-center gap-2">
@@ -183,6 +318,7 @@ const MeuPerfilPage = () => {
             </CardContent>
           </Card>
 
+          {/* Address */}
           <Card className="shadow-premium border-border/50">
             <CardHeader>
               <CardTitle className="font-display flex items-center gap-2">
@@ -193,7 +329,16 @@ const MeuPerfilPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>CEP *</Label>
-                  <Input value={form.address_zip} onChange={(e) => { const v = formatCEP(e.target.value); updateField("address_zip", v); if (v.length === 9) fetchAddressByCEP(v); }} placeholder="00000-000" maxLength={9} />
+                  <Input
+                    value={form.address_zip}
+                    onChange={(e) => {
+                      const v = formatCEP(e.target.value);
+                      updateField("address_zip", v);
+                      if (v.length === 9) fetchAddressByCEP(v);
+                    }}
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
                   <FieldError field="address_zip" />
                 </div>
                 <div className="space-y-2">
