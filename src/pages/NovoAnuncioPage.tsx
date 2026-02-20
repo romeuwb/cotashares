@@ -452,10 +452,15 @@ const NovoAnuncioPage = () => {
           </Card>
 
           {/* Submit */}
-          <Button type="submit" variant="gold" size="lg" className="w-full gap-2" disabled={submitting || !form.cota_id || !form.price}>
-            {submitting ? "Criando..." : "Publicar Anúncio (enviar para aprovação)"}
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" size="lg" className="flex-1" onClick={() => navigate(-1)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="gold" size="lg" className="flex-1 gap-2" disabled={submitting || !form.cota_id || !form.price}>
+              {submitting ? "Criando..." : "Publicar Anúncio"}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
         </form>
       </div>
     </DashboardLayout>

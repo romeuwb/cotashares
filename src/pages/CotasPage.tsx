@@ -61,7 +61,6 @@ const CotasPage = () => {
     monthly_access_limit: "2",
     suggested_price: "",
     available_quantity: "1",
-    rental_period: "semana" as "diaria" | "semana" | "quinzena" | "mes",
   });
   const [resortForm, setResortForm] = useState({
     name: "",
@@ -153,7 +152,7 @@ const CotasPage = () => {
   const handleOpenDialog = () => {
     setDialogStep("choose-type");
     setSelectedCotaType("hospedagem");
-    setForm({ resort_id: "", unit_number: "", tier: "prata", bedrooms: "1", max_guests: "2", description: "", monthly_access_limit: "2", suggested_price: "", available_quantity: "1", rental_period: "semana" });
+    setForm({ resort_id: "", unit_number: "", tier: "prata", bedrooms: "1", max_guests: "2", description: "", monthly_access_limit: "2", suggested_price: "", available_quantity: "1" });
     setDialogOpen(true);
   };
 
@@ -213,7 +212,6 @@ const CotasPage = () => {
       description: form.description,
       cota_type: selectedCotaType,
       available_quantity: parseInt(form.available_quantity) || 1,
-      rental_period: selectedCotaType === "hospedagem" ? form.rental_period : "semana",
     };
 
     if (selectedCotaType === "ingresso") {
@@ -251,7 +249,6 @@ const CotasPage = () => {
       suggested_price: cota.suggested_price ? String(cota.suggested_price) : "",
       virtual_tour_url: cota.virtual_tour_url || "",
       available_quantity: String(cota.available_quantity || 1),
-      rental_period: cota.rental_period || "semana",
     });
     setEditResortSearch("");
     setEditResortDropdownOpen(false);
@@ -292,7 +289,6 @@ const CotasPage = () => {
     suggested_price: "",
     virtual_tour_url: "",
     available_quantity: "1",
-    rental_period: "semana",
   });
   const [editResortSearch, setEditResortSearch] = useState("");
   const [editResortDropdownOpen, setEditResortDropdownOpen] = useState(false);
@@ -316,7 +312,6 @@ const CotasPage = () => {
       description: editForm.description || null,
       virtual_tour_url: editForm.virtual_tour_url || null,
       available_quantity: parseInt(editForm.available_quantity) || 1,
-      rental_period: selectedCota?.cota_type === "hospedagem" ? editForm.rental_period : "semana",
     };
     if (selectedCota.cota_type === "ingresso") {
       updateData.monthly_access_limit = parseInt(editForm.monthly_access_limit) || 2;
@@ -495,11 +490,6 @@ const CotasPage = () => {
                 </span>
               </div>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {cota.rental_period === 'diaria' ? 'Diária' : cota.rental_period === 'semana' ? 'Semana' : cota.rental_period === 'quinzena' ? 'Quinzena' : 'Mês'}
-                </span>
-                <span>•</span>
                 <span className={cn("font-semibold", (cota.available_quantity || 0) > 0 ? "text-accent" : "text-destructive")}>
                   {cota.available_quantity || 0} disponível(is)
                 </span>
@@ -926,55 +916,20 @@ const CotasPage = () => {
                   </div>
 
                   {selectedCotaType === "hospedagem" && (
-                    <>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="space-y-2">
-                          <Label>Quartos</Label>
-                          <Input type="number" min="1" value={form.bedrooms} onChange={(e) => setForm({ ...form, bedrooms: e.target.value })} />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Hóspedes</Label>
-                          <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Qtd. Disponível</Label>
-                          <Input type="number" min="1" value={form.available_quantity} onChange={(e) => setForm({ ...form, available_quantity: e.target.value })} />
-                        </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-2">
+                        <Label>Quartos</Label>
+                        <Input type="number" min="1" value={form.bedrooms} onChange={(e) => setForm({ ...form, bedrooms: e.target.value })} />
                       </div>
-
-                      <div className="space-y-3 p-4 rounded-xl bg-secondary/40 border border-border/50">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <Clock className="h-4 w-4 text-primary" />
-                          Tipo de Locação
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                          {[
-                            { value: "diaria", label: "Diária", sub: "por dia" },
-                            { value: "semana", label: "Semana", sub: "7 dias" },
-                            { value: "quinzena", label: "Quinzena", sub: "15 dias" },
-                            { value: "mes", label: "Mês", sub: "30 dias" },
-                          ].map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => setForm({ ...form, rental_period: opt.value as typeof form.rental_period })}
-                              className={cn(
-                                "flex flex-col items-center py-3 px-2 rounded-xl border-2 transition-all duration-200 text-center",
-                                form.rental_period === opt.value
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "border-border/50 text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
-                              )}
-                            >
-                              <span className="font-semibold text-sm">{opt.label}</span>
-                              <span className="text-[10px] mt-0.5 opacity-70">{opt.sub}</span>
-                            </button>
-                          ))}
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          Define o tipo de período em que esta cota será comercializada no marketplace.
-                        </p>
+                      <div className="space-y-2">
+                        <Label>Hóspedes</Label>
+                        <Input type="number" min="1" value={form.max_guests} onChange={(e) => setForm({ ...form, max_guests: e.target.value })} />
                       </div>
-                    </>
+                      <div className="space-y-2">
+                        <Label>Qtd. Disponível</Label>
+                        <Input type="number" min="1" value={form.available_quantity} onChange={(e) => setForm({ ...form, available_quantity: e.target.value })} />
+                      </div>
+                    </div>
                   )}
 
                   {selectedCotaType === "ingresso" && (
@@ -1066,10 +1021,15 @@ const CotasPage = () => {
                       }
                     />
                   </div>
-                  <Button type="submit" variant="gold" className="w-full gap-2 shadow-gold">
-                    <Plus className="h-4 w-4" />
-                    Cadastrar {selectedCotaType === "ingresso" ? "Ingresso" : "Cota"}
-                  </Button>
+                  <div className="flex gap-3">
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" variant="gold" className="flex-1 gap-2 shadow-gold">
+                      <Plus className="h-4 w-4" />
+                      Cadastrar {selectedCotaType === "ingresso" ? "Ingresso" : "Cota"}
+                    </Button>
+                  </div>
                 </form>
               </motion.div>
             )}
@@ -1242,55 +1202,20 @@ const CotasPage = () => {
               </div>
             </div>
             {selectedCota?.cota_type === 'hospedagem' && (
-              <>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="space-y-2">
-                    <Label>Quartos</Label>
-                    <Input type="number" min="1" value={editForm.bedrooms} onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Hóspedes</Label>
-                    <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Qtd. Disponível</Label>
-                    <Input type="number" min="1" value={editForm.available_quantity} onChange={(e) => setEditForm({ ...editForm, available_quantity: e.target.value })} />
-                  </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-2">
+                  <Label>Quartos</Label>
+                  <Input type="number" min="1" value={editForm.bedrooms} onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })} />
                 </div>
-
-                <div className="space-y-3 p-4 rounded-xl bg-secondary/40 border border-border/50">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <Clock className="h-4 w-4 text-primary" />
-                    Tipo de Locação
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {[
-                      { value: "diaria", label: "Diária", sub: "por dia" },
-                      { value: "semana", label: "Semana", sub: "7 dias" },
-                      { value: "quinzena", label: "Quinzena", sub: "15 dias" },
-                      { value: "mes", label: "Mês", sub: "30 dias" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setEditForm({ ...editForm, rental_period: opt.value })}
-                        className={cn(
-                          "flex flex-col items-center py-3 px-2 rounded-xl border-2 transition-all duration-200 text-center",
-                          editForm.rental_period === opt.value
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border/50 text-muted-foreground hover:border-muted-foreground/50 hover:text-foreground"
-                        )}
-                      >
-                        <span className="font-semibold text-sm">{opt.label}</span>
-                        <span className="text-[10px] mt-0.5 opacity-70">{opt.sub}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Define o tipo de período em que esta cota será comercializada no marketplace.
-                  </p>
+                <div className="space-y-2">
+                  <Label>Hóspedes</Label>
+                  <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
                 </div>
-              </>
+                <div className="space-y-2">
+                  <Label>Qtd. Disponível</Label>
+                  <Input type="number" min="1" value={editForm.available_quantity} onChange={(e) => setEditForm({ ...editForm, available_quantity: e.target.value })} />
+                </div>
+              </div>
             )}
             {selectedCota?.cota_type === 'ingresso' && (
               <div className="space-y-4 p-4 rounded-xl bg-accent/5 border border-accent/20">
@@ -1366,7 +1291,12 @@ const CotasPage = () => {
               />
               <p className="text-[11px] text-muted-foreground">Cole um link de Matterport, YouTube 360°, Google Tour ou qualquer tour virtual externo.</p>
             </div>
-            <Button type="submit" variant="gold" className="w-full">Salvar Alterações</Button>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setEditDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="gold" className="flex-1">Salvar Alterações</Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
