@@ -3,34 +3,53 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, MessageSquare, Wallet, FileText, ShieldCheck, BarChart3,
-  Menu, X, LogOut, User, ChevronDown, Home
+  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+
+type ViewMode = "usuario" | "admin";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   const { user, signOut, hasRole } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    // Default to admin if on admin route and has role
+    if (location.pathname.startsWith("/admin") && hasRole("admin")) return "admin";
+    return "usuario";
+  });
 
   const isOwner = hasRole("owner");
   const isAdmin = hasRole("admin");
 
-  const navItems = [
-    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
-    { label: "Explorar", href: "/marketplace", icon: Home, show: true },
+  const userItems = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Explorar", href: "/marketplace", icon: Home },
     { label: "Minhas Cotas", href: "/dashboard/cotas", icon: Building2, show: isOwner || isAdmin },
-    { label: "Propostas", href: "/dashboard/propostas", icon: MessageSquare, show: true },
-    { label: "Carteira", href: "/dashboard/carteira", icon: Wallet, show: true },
-    { label: "Meus Contratos", href: "/dashboard/contratos", icon: FileText, show: true },
+    { label: "Propostas", href: "/dashboard/propostas", icon: MessageSquare },
+    { label: "Carteira", href: "/dashboard/carteira", icon: Wallet },
+    { label: "Meus Contratos", href: "/dashboard/contratos", icon: FileText },
     { label: "Documentos", href: "/dashboard/documentos", icon: FileText, show: isOwner || isAdmin },
-    // Admin
-    { label: "Moderação", href: "/admin/moderacao", icon: ShieldCheck, show: isAdmin },
-    { label: "Financeiro", href: "/admin/financeiro", icon: Wallet, show: isAdmin },
-    { label: "Gateway", href: "/admin/gateway", icon: Home, show: isAdmin },
-    { label: "Métricas", href: "/admin/metricas", icon: BarChart3, show: isAdmin },
   ];
+
+  const adminItems = [
+    { label: "Moderação", href: "/admin/moderacao", icon: ShieldCheck },
+    { label: "Financeiro", href: "/admin/financeiro", icon: Wallet },
+    { label: "Gateway", href: "/admin/gateway", icon: Settings },
+    { label: "Métricas", href: "/admin/metricas", icon: BarChart3 },
+  ];
+
+  const navItems = viewMode === "admin" ? adminItems : userItems.filter((n) => n.show !== false);
+
+  const toggleMode = () => {
+    const next = viewMode === "usuario" ? "admin" : "usuario";
+    setViewMode(next);
+    navigate(next === "admin" ? "/admin/moderacao" : "/dashboard");
+    setSidebarOpen(false);
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -55,8 +74,20 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </button>
         </div>
 
-        <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-8rem)]">
-          {navItems.filter(n => n.show).map((item) => {
+        {/* Mode indicator in sidebar */}
+        <div className="px-3 pt-3 pb-1">
+          <div className={cn(
+            "rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-center",
+            viewMode === "admin"
+              ? "bg-destructive/20 text-destructive"
+              : "bg-accent/20 text-accent"
+          )}>
+            {viewMode === "admin" ? "⚙️ Painel Admin" : "👤 Painel do Usuário"}
+          </div>
+        </div>
+
+        <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-12rem)]">
+          {navItems.map((item) => {
             const active = location.pathname === item.href;
             return (
               <Link
@@ -77,7 +108,16 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-primary-foreground/10">
+        <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-primary-foreground/10 space-y-1">
+          {isAdmin && (
+            <button
+              onClick={toggleMode}
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-accent hover:bg-primary-foreground/10 transition-colors font-medium"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+              {viewMode === "admin" ? "Ir para Painel Usuário" : "Ir para Painel Admin"}
+            </button>
+          )}
           <button
             onClick={handleSignOut}
             className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
@@ -96,11 +136,41 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
-          <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground">
-            <Menu className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-3">
+            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-foreground">
+              <Menu className="h-5 w-5" />
+            </button>
 
-          <div className="hidden md:block" />
+            {/* Mode badge in header */}
+            <Badge
+              variant={viewMode === "admin" ? "destructive" : "secondary"}
+              className="hidden sm:flex items-center gap-1 text-xs"
+            >
+              {viewMode === "admin" ? (
+                <>
+                  <ShieldCheck className="h-3 w-3" />
+                  Administrador
+                </>
+              ) : (
+                <>
+                  <User className="h-3 w-3" />
+                  Usuário
+                </>
+              )}
+            </Badge>
+
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleMode}
+                className="hidden md:flex items-center gap-1 text-xs h-7"
+              >
+                <ArrowLeftRight className="h-3 w-3" />
+                Trocar para {viewMode === "admin" ? "Usuário" : "Admin"}
+              </Button>
+            )}
+          </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
