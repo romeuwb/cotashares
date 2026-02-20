@@ -53,7 +53,7 @@ const HowItWorks = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="p-6 rounded-xl bg-navy-light/50 border border-primary-foreground/10 backdrop-blur-sm"
+              className="p-6 rounded-xl bg-primary-foreground/5 border border-primary-foreground/10 backdrop-blur-sm"
             >
               <div className="w-12 h-12 rounded-lg bg-accent/15 flex items-center justify-center mb-4">
                 <feature.icon className="h-6 w-6 text-accent" />
