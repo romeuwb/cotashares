@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -8,9 +8,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NotificationBell from "@/components/NotificationBell";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
 
 type ViewMode = "usuario" | "admin";
 
@@ -20,6 +22,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (location.pathname.startsWith("/admin") && hasRole("admin")) return "admin";
     return "usuario";
@@ -27,6 +30,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
   const isOwner = hasRole("owner");
   const isAdmin = hasRole("admin");
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("avatar_url")
+      .eq("user_id", user.id)
+      .single()
+      .then(({ data }) => {
+        if (data?.avatar_url) setAvatarUrl(data.avatar_url);
+      });
+  }, [user]);
 
   const userItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -243,9 +258,15 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                     <p className="text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
                     <p className="text-xs text-primary-foreground/50">{user?.email}</p>
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center">
-                    <User className="h-4 w-4 text-accent-foreground" />
-                  </div>
+                  <Avatar className="h-9 w-9">
+                    <AvatarImage src={avatarUrl ?? undefined} alt="Avatar" className="object-cover" />
+                    <AvatarFallback className="bg-accent text-accent-foreground text-sm font-bold">
+                      {(user?.user_metadata?.full_name as string | undefined)
+                        ?.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase()
+                        ?? user?.email?.[0]?.toUpperCase()
+                        ?? "?"}
+                    </AvatarFallback>
+                  </Avatar>
                   <ChevronDown className="h-3 w-3 text-primary-foreground/50 hidden sm:block" />
                 </button>
               </DropdownMenuTrigger>
