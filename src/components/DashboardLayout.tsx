@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, MessageSquare, Wallet, FileText, ShieldCheck, BarChart3,
-  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, ChevronsLeft, ChevronsRight
+  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -101,8 +101,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        {/* Header */}
-        <div className={cn("flex items-center h-16 px-4 border-b border-primary-foreground/10 shrink-0", collapsed ? "justify-center" : "justify-between")}>
+        {/* Header with collapse toggle */}
+        <div className={cn("flex items-center h-16 px-3 border-b border-primary-foreground/10 shrink-0", collapsed ? "justify-center gap-0" : "justify-between")}>
           {!collapsed && (
             <Link to="/" className="font-display font-bold text-primary-foreground text-lg">
               Cota<span className="text-accent">Share</span>
@@ -111,10 +111,46 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           {collapsed && (
             <Link to="/" className="font-display font-bold text-accent text-lg">C</Link>
           )}
+          
+          {/* Collapse toggle – desktop only, in the header */}
+          <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setCollapsed(!collapsed)}
+                className={cn(
+                  "hidden md:flex items-center justify-center rounded-md text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors h-8 w-8",
+                  collapsed && "absolute top-4 left-1/2 -translate-x-1/2 mt-12"
+                )}
+              >
+                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="text-xs">
+              {collapsed ? "Expandir menu" : "Recolher menu"}
+            </TooltipContent>
+          </Tooltip>
+
           <button onClick={() => setSidebarOpen(false)} className="md:hidden text-primary-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {/* Collapse toggle below logo when collapsed */}
+        {collapsed && (
+          <div className="flex justify-center pt-2 shrink-0">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => setCollapsed(false)}
+                  className="hidden md:flex items-center justify-center rounded-md text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors h-8 w-8"
+                >
+                  <PanelLeftOpen className="h-4 w-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
 
         {/* Mode indicator */}
         {!collapsed && (
@@ -130,15 +166,22 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
         )}
         {collapsed && (
-          <div className="px-2 pt-3 pb-1 shrink-0 flex justify-center">
-            <div className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center text-xs",
-              viewMode === "admin"
-                ? "bg-destructive/20 text-destructive"
-                : "bg-accent/20 text-accent"
-            )}>
-              {viewMode === "admin" ? "⚙️" : "👤"}
-            </div>
+          <div className="px-2 pt-2 pb-1 shrink-0 flex justify-center">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <div className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center text-xs cursor-default",
+                  viewMode === "admin"
+                    ? "bg-destructive/20 text-destructive"
+                    : "bg-accent/20 text-accent"
+                )}>
+                  {viewMode === "admin" ? "⚙️" : "👤"}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="text-xs">
+                {viewMode === "admin" ? "Painel Admin" : "Painel do Usuário"}
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
 
@@ -151,23 +194,6 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
         {/* Bottom */}
         <div className={cn("border-t border-primary-foreground/10 space-y-1 mt-auto shrink-0", collapsed ? "p-2" : "p-3")}>
-          {/* Collapse toggle - desktop only */}
-          <Tooltip delayDuration={0}>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => setCollapsed(!collapsed)}
-                className="hidden md:flex items-center gap-3 w-full rounded-lg text-sm text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-                style={{ justifyContent: collapsed ? "center" : undefined, padding: collapsed ? "0.625rem 0.5rem" : "0.625rem 0.75rem" }}
-              >
-                {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
-                {!collapsed && "Recolher menu"}
-              </button>
-            </TooltipTrigger>
-            {collapsed && (
-              <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
-            )}
-          </Tooltip>
-
           {isAdmin && (
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>

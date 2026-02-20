@@ -161,6 +161,7 @@ export type Database = {
       listing_plans: {
         Row: {
           badge_color: string | null
+          billing_type: string
           created_at: string
           daily_rate: number
           description: string | null
@@ -172,6 +173,7 @@ export type Database = {
         }
         Insert: {
           badge_color?: string | null
+          billing_type?: string
           created_at?: string
           daily_rate?: number
           description?: string | null
@@ -183,6 +185,7 @@ export type Database = {
         }
         Update: {
           badge_color?: string | null
+          billing_type?: string
           created_at?: string
           daily_rate?: number
           description?: string | null
