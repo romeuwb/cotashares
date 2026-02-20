@@ -26,7 +26,7 @@ const Navbar = () => {
 
         <div className="hidden md:flex items-center gap-6">
           <Link to="/" className="text-sm text-primary-foreground/80 hover:text-accent transition-colors">Início</Link>
-          <Link to="/marketplace" className="text-sm text-primary-foreground/80 hover:text-accent transition-colors">Marketplace</Link>
+          <Link to="/marketplace" className="text-sm text-primary-foreground/80 hover:text-accent transition-colors">Explorar</Link>
         </div>
 
         <div className="hidden md:flex items-center gap-3">
@@ -69,7 +69,7 @@ const Navbar = () => {
           >
             <div className="container py-4 flex flex-col gap-3">
               <Link to="/" onClick={() => setMobileOpen(false)} className="py-2 text-sm text-primary-foreground/80 hover:text-accent">Início</Link>
-              <Link to="/marketplace" onClick={() => setMobileOpen(false)} className="py-2 text-sm text-primary-foreground/80 hover:text-accent">Marketplace</Link>
+              <Link to="/marketplace" onClick={() => setMobileOpen(false)} className="py-2 text-sm text-primary-foreground/80 hover:text-accent">Explorar</Link>
               {user ? (
                 <>
                   <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="py-2 text-sm text-primary-foreground/80 hover:text-accent">Dashboard</Link>

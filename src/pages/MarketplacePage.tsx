@@ -62,7 +62,7 @@ const MarketplacePage = () => {
       <main className="pt-20 pb-16">
         <div className="container">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">Marketplace</h1>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">Explorar Cotas</h1>
             <p className="text-muted-foreground">Encontre a cota perfeita para suas férias ou investimento</p>
           </motion.div>
 

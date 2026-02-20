@@ -19,7 +19,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
   const navItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
-    { label: "Marketplace", href: "/marketplace", icon: Home, show: true },
+    { label: "Explorar", href: "/marketplace", icon: Home, show: true },
     { label: "Minhas Cotas", href: "/dashboard/cotas", icon: Building2, show: isOwner || isAdmin },
     { label: "Propostas", href: "/dashboard/propostas", icon: MessageSquare, show: true },
     { label: "Carteira", href: "/dashboard/carteira", icon: Wallet, show: true },
