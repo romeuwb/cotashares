@@ -1464,6 +1464,23 @@ const CotasPage = () => {
       </Dialog>
 
 
+      {/* Images Manager Dialog */}
+      <Dialog open={imagesDialogOpen} onOpenChange={(open) => { setImagesDialogOpen(open); if (!open) setSelectedCota(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Gerenciar Fotos</DialogTitle>
+          </DialogHeader>
+          {selectedCota && user && (
+            <CotaImageManager
+              cotaId={selectedCota.id}
+              ownerId={selectedCota.owner_id}
+              currentUserId={user.id}
+              planName={cotaListings[selectedCota.id]?.listing_plans?.name || "basico"}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!successCota} onOpenChange={() => setSuccessCota(null)}>
         <DialogContent className="max-w-sm text-center">
           <div className="py-4 space-y-4">
