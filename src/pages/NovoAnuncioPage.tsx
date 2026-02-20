@@ -40,7 +40,7 @@ const NovoAnuncioPage = () => {
   useEffect(() => {
     if (!user) return;
     Promise.all([
-      supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id).eq("is_active", true),
+      supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id).eq("is_active", true).order("cota_type"),
       supabase.from("listing_plans").select("*").eq("is_active", true).order("sort_priority", { ascending: true }),
     ]).then(([cotasRes, plansRes]) => {
       setCotas(cotasRes.data || []);

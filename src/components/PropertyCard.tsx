@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users, ArrowRight, Heart, Crown, Sparkles } from "lucide-react";
+import { MapPin, Star, BedDouble, Users, ArrowRight, Heart, Crown, Sparkles, Ticket } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -11,13 +11,14 @@ interface PropertyCardProps {
   resort: string;
   location: string;
   tier: "diamante" | "ouro" | "prata";
-  type: "aluguel" | "venda";
+  type: "aluguel" | "venda" | "ingresso";
   price: string;
   guests: number;
   bedrooms: number;
   rating: number;
   index?: number;
   boostPlan?: "basico" | "destaque" | "premium" | null;
+  quantity?: number;
 }
 
 const tierConfig = {
@@ -26,22 +27,25 @@ const tierConfig = {
     bg: "bg-gradient-to-r from-accent/20 to-accent/10",
     text: "text-accent",
     border: "border-accent/30",
-    dot: "bg-accent",
   },
   ouro: {
     label: "Ouro",
     bg: "bg-gradient-to-r from-gold/20 to-gold/10",
     text: "text-gold",
     border: "border-gold/30",
-    dot: "bg-gold",
   },
   prata: {
     label: "Prata",
     bg: "bg-gradient-to-r from-muted-foreground/15 to-muted-foreground/10",
     text: "text-muted-foreground",
     border: "border-muted-foreground/30",
-    dot: "bg-muted-foreground",
   },
+};
+
+const typeConfig = {
+  aluguel: { label: "Aluguel", bg: "bg-primary/80 text-primary-foreground border-primary-foreground/20" },
+  venda: { label: "Venda", bg: "bg-accent/80 text-accent-foreground border-accent/20" },
+  ingresso: { label: "Ingresso", bg: "bg-gold/80 text-primary border-gold/20" },
 };
 
 const PropertyCard = ({
@@ -57,6 +61,7 @@ const PropertyCard = ({
   rating,
   index = 0,
   boostPlan,
+  quantity,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
   const tierInfo = tierConfig[tier];
@@ -68,9 +73,9 @@ const PropertyCard = ({
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
+      transition={{ duration: 0.5, delay: index * 0.08 }}
       className={cn(
-        "group relative bg-card rounded-2xl overflow-hidden border shadow-md hover:shadow-xl transition-all duration-500",
+        "group relative bg-card rounded-2xl overflow-hidden border shadow-md hover:shadow-2xl transition-all duration-500",
         isPremium
           ? "border-accent/50 ring-1 ring-accent/20 shadow-accent/10"
           : isDestaque
@@ -91,101 +96,105 @@ const PropertyCard = ({
           Destaque
         </div>
       )}
+
       {/* Image Section */}
       <div className="relative aspect-[16/10] overflow-hidden">
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
         />
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
         {/* Top badges */}
-        <div className="absolute top-4 left-4 flex items-center gap-2">
-          <Badge
-            className={cn(
-              "px-3 py-1 text-xs font-semibold uppercase tracking-wide backdrop-blur-md border shadow-sm",
-              type === "aluguel"
-                ? "bg-primary/80 text-primary-foreground border-primary-foreground/20"
-                : "bg-accent/80 text-accent-foreground border-accent/20"
-            )}
-          >
-            {type === "aluguel" ? "Aluguel" : "Venda"}
+        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+          <Badge className={cn("px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border shadow-sm", typeConfig[type].bg)}>
+            {type === "ingresso" && <Ticket className="h-3 w-3 mr-1" />}
+            {typeConfig[type].label}
           </Badge>
-          <Badge
-            className={cn(
-              "px-3 py-1 text-xs font-semibold uppercase tracking-wide backdrop-blur-md border shadow-sm",
-              tierInfo.bg, tierInfo.text, tierInfo.border
-            )}
-          >
+          <Badge className={cn("px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border shadow-sm", tierInfo.bg, tierInfo.text, tierInfo.border)}>
             {tierInfo.label}
           </Badge>
         </div>
 
         {/* Rating */}
-        <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card/95 backdrop-blur-md shadow-lg border border-border/30">
-          <Star className="h-3.5 w-3.5 fill-accent text-accent" />
-          <span className="text-sm font-bold text-foreground">{rating}</span>
+        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-md shadow-lg border border-border/20">
+          <Star className="h-3 w-3 fill-accent text-accent" />
+          <span className="text-xs font-bold text-foreground">{rating}</span>
         </div>
 
-        {/* Favorite */}
-        <button
-          onClick={(e) => { e.preventDefault(); setLiked(!liked); }}
-          className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-card/90 backdrop-blur-md flex items-center justify-center shadow-lg border border-border/30 hover:scale-110 transition-transform"
-        >
-          <Heart
-            className={cn(
-              "h-4 w-4 transition-colors",
-              liked ? "fill-destructive text-destructive" : "text-muted-foreground"
-            )}
-          />
-        </button>
+        {/* Favorite + quantity */}
+        <div className="absolute bottom-3 right-3 flex items-center gap-2">
+          {type === "ingresso" && quantity && (
+            <div className="px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-md text-[10px] font-bold text-foreground border border-border/20">
+              {quantity} disponíveis
+            </div>
+          )}
+          <button
+            onClick={(e) => { e.preventDefault(); setLiked(!liked); }}
+            className="w-8 h-8 rounded-full bg-card/90 backdrop-blur-md flex items-center justify-center shadow-lg border border-border/20 hover:scale-110 transition-transform"
+          >
+            <Heart className={cn("h-3.5 w-3.5 transition-colors", liked ? "fill-destructive text-destructive" : "text-muted-foreground")} />
+          </button>
+        </div>
       </div>
 
       {/* Content */}
       <div className="p-5">
-        <h3 className="font-display text-lg font-bold text-foreground mb-1 group-hover:text-accent transition-colors duration-300 line-clamp-1">
+        <h3 className="font-display text-base font-bold text-foreground mb-0.5 group-hover:text-accent transition-colors duration-300 line-clamp-1">
           {title}
         </h3>
         <p className="text-sm font-medium text-muted-foreground/80 mb-1">{resort}</p>
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
-          <MapPin className="h-3.5 w-3.5 text-accent/70" />
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4">
+          <MapPin className="h-3 w-3 text-accent/70" />
           <span>{location}</span>
         </div>
 
         {/* Amenities */}
-        <div className="flex items-center gap-5 mb-5">
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center">
-              <BedDouble className="h-3.5 w-3.5 text-foreground" />
+        {type !== "ingresso" ? (
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
+                <BedDouble className="h-3 w-3 text-foreground" />
+              </div>
+              <span>{bedrooms} quartos</span>
             </div>
-            <span>{bedrooms} quartos</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center">
-              <Users className="h-3.5 w-3.5 text-foreground" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
+                <Users className="h-3 w-3 text-foreground" />
+              </div>
+              <span>{guests} hósp.</span>
             </div>
-            <span>{guests} hósp.</span>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="w-6 h-6 rounded-md bg-accent/10 flex items-center justify-center">
+                <Ticket className="h-3 w-3 text-accent" />
+              </div>
+              <span>Acesso</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
+                <Users className="h-3 w-3 text-foreground" />
+              </div>
+              <span>{guests} pessoas</span>
+            </div>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-end justify-between pt-4 border-t border-border/50">
           <div>
-            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-              {type === "aluguel" ? "por semana" : "cota integral"}
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+              {type === "aluguel" ? "por semana" : type === "ingresso" ? "por acesso" : "cota integral"}
             </p>
-            <p className="text-2xl font-bold text-foreground mt-0.5">{price}</p>
+            <p className="text-xl font-bold text-foreground mt-0.5">{price}</p>
           </div>
-          <Button
-            variant="gold"
-            size="sm"
-            className="group/btn gap-1.5 px-5 shadow-md"
-          >
-            <span>Reservar</span>
-            <ArrowRight className="h-3.5 w-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+          <Button variant="gold" size="sm" className="group/btn gap-1.5 px-4 shadow-md text-xs">
+            <span>{type === "ingresso" ? "Comprar" : "Reservar"}</span>
+            <ArrowRight className="h-3 w-3 group-hover/btn:translate-x-0.5 transition-transform" />
           </Button>
         </div>
       </div>

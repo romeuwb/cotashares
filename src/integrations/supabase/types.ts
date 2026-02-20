@@ -49,11 +49,15 @@ export type Database = {
       cotas: {
         Row: {
           bedrooms: number
+          cota_type: string
           created_at: string
           description: string | null
           id: string
           is_active: boolean
           max_guests: number
+          month_reset_date: string | null
+          monthly_access_limit: number | null
+          monthly_uses: number
           owner_id: string
           resort_id: string
           tier: Database["public"]["Enums"]["cota_tier"]
@@ -62,11 +66,15 @@ export type Database = {
         }
         Insert: {
           bedrooms?: number
+          cota_type?: string
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
           max_guests?: number
+          month_reset_date?: string | null
+          monthly_access_limit?: number | null
+          monthly_uses?: number
           owner_id: string
           resort_id: string
           tier?: Database["public"]["Enums"]["cota_tier"]
@@ -75,11 +83,15 @@ export type Database = {
         }
         Update: {
           bedrooms?: number
+          cota_type?: string
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
           max_guests?: number
+          month_reset_date?: string | null
+          monthly_access_limit?: number | null
+          monthly_uses?: number
           owner_id?: string
           resort_id?: string
           tier?: Database["public"]["Enums"]["cota_tier"]
