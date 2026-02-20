@@ -76,7 +76,11 @@ const CotasPage = () => {
       .single();
 
     if (error) {
-      toast.error("Erro ao cadastrar resort: " + error.message);
+      if (error.code === "23505") {
+        toast.error("Este resort já está cadastrado nessa cidade/estado. Selecione-o na lista.");
+      } else {
+        toast.error("Erro ao cadastrar resort: " + error.message);
+      }
     } else if (data) {
       toast.success(`Resort "${data.name}" cadastrado com sucesso!`);
       setResorts((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
