@@ -128,24 +128,24 @@
 
 /* Dashboard premium navy theme */
 .dashboard-theme {
-  --background: 222 47% 11%;
+  --background: 222 30% 16%;
   --foreground: 220 20% 93%;
-  --card: 222 40% 14%;
+  --card: 222 25% 20%;
   --card-foreground: 220 20% 93%;
-  --popover: 222 40% 14%;
+  --popover: 222 25% 20%;
   --popover-foreground: 220 20% 93%;
   --primary: 38 55% 52%;
   --primary-foreground: 222 47% 10%;
-  --secondary: 222 30% 18%;
+  --secondary: 222 20% 24%;
   --secondary-foreground: 220 15% 85%;
-  --muted: 222 25% 17%;
-  --muted-foreground: 220 12% 58%;
+  --muted: 222 20% 22%;
+  --muted-foreground: 220 12% 62%;
   --accent: 38 55% 52%;
   --accent-foreground: 222 47% 10%;
   --destructive: 0 65% 48%;
   --destructive-foreground: 0 0% 100%;
-  --border: 222 25% 20%;
-  --input: 222 25% 20%;
+  --border: 222 20% 26%;
+  --input: 222 20% 26%;
   --ring: 38 55% 52%;
 }
 
