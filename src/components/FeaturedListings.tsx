@@ -1,8 +1,12 @@
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
 import PropertyCard from "./PropertyCard";
 import resort1 from "@/assets/resort-1.jpg";
 import resort2 from "@/assets/resort-2.jpg";
 import resort3 from "@/assets/resort-3.jpg";
+
+const resortImages = [resort1, resort2, resort3];
 
 const mockListings = [
   {
@@ -41,45 +45,48 @@ const mockListings = [
     bedrooms: 1,
     rating: 4.5,
   },
-  {
-    image: resort1,
-    title: "Villa Tropical Paradise",
-    resort: "Costão do Santinho",
-    location: "Florianópolis, SC",
-    tier: "diamante" as const,
-    type: "venda" as const,
-    price: "R$ 120.000",
-    guests: 8,
-    bedrooms: 3,
-    rating: 4.8,
-  },
-  {
-    image: resort2,
-    title: "Loft Serrano Premium",
-    resort: "Hot Springs Resort",
-    location: "Caldas Novas, GO",
-    tier: "ouro" as const,
-    type: "aluguel" as const,
-    price: "R$ 2.400",
-    guests: 4,
-    bedrooms: 2,
-    rating: 4.6,
-  },
-  {
-    image: resort3,
-    title: "Penthouse Vista Mar",
-    resort: "Salinas Maragogi",
-    location: "Maragogi, AL",
-    tier: "diamante" as const,
-    type: "venda" as const,
-    price: "R$ 150.000",
-    guests: 6,
-    bedrooms: 2,
-    rating: 4.9,
-  },
 ];
 
 const FeaturedListings = () => {
+  const [realListings, setRealListings] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchListings = async () => {
+      const { data } = await supabase
+        .from("listings")
+        .select("*, cotas(*, resorts(*)), listing_plans(*)")
+        .eq("status", "aprovado")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(6);
+
+      if (data && data.length > 0) {
+        const mapped = data.map((listing: any, i: number) => ({
+          image: resortImages[i % 3],
+          title: listing.cotas?.cota_type === "ingresso"
+            ? listing.cotas?.unit_number
+            : `Unidade ${listing.cotas?.unit_number}`,
+          resort: listing.cotas?.resorts?.name || "Resort",
+          location: `${listing.cotas?.resorts?.location || ""}, ${listing.cotas?.resorts?.state || ""}`,
+          tier: listing.cotas?.tier || "prata",
+          type: listing.type,
+          price: `R$ ${Number(listing.price).toLocaleString("pt-BR")}`,
+          guests: listing.cotas?.max_guests || 2,
+          bedrooms: listing.cotas?.bedrooms || 1,
+          rating: 4.5,
+          quantity: listing.quantity,
+        }));
+        setRealListings(mapped);
+      }
+      setLoading(false);
+    };
+    fetchListings();
+  }, []);
+
+  const displayData = realListings.length > 0 ? realListings : mockListings;
+  const isShowingMock = realListings.length === 0 && !loading;
+
   return (
     <section className="py-16 md:py-24 bg-background">
       <div className="container">
@@ -100,8 +107,16 @@ const FeaturedListings = () => {
           </p>
         </motion.div>
 
+        {isShowingMock && (
+          <div className="mb-6 p-3 rounded-xl bg-accent/5 border border-accent/20 text-center">
+            <p className="text-xs text-muted-foreground">
+              ✨ Exemplos ilustrativos — anúncios reais aparecerão aqui quando aprovados
+            </p>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockListings.map((listing, i) => (
+          {displayData.map((listing, i) => (
             <PropertyCard key={i} {...listing} index={i} />
           ))}
         </div>
