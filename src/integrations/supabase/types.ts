@@ -14,16 +14,503 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      cota_images: {
+        Row: {
+          cota_id: string
+          created_at: string
+          id: string
+          image_url: string
+          is_primary: boolean
+        }
+        Insert: {
+          cota_id: string
+          created_at?: string
+          id?: string
+          image_url: string
+          is_primary?: boolean
+        }
+        Update: {
+          cota_id?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+          is_primary?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cota_images_cota_id_fkey"
+            columns: ["cota_id"]
+            isOneToOne: false
+            referencedRelation: "cotas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cotas: {
+        Row: {
+          bedrooms: number
+          created_at: string
+          description: string | null
+          id: string
+          max_guests: number
+          owner_id: string
+          resort_id: string
+          tier: Database["public"]["Enums"]["cota_tier"]
+          unit_number: string
+          updated_at: string
+        }
+        Insert: {
+          bedrooms?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_guests?: number
+          owner_id: string
+          resort_id: string
+          tier?: Database["public"]["Enums"]["cota_tier"]
+          unit_number: string
+          updated_at?: string
+        }
+        Update: {
+          bedrooms?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_guests?: number
+          owner_id?: string
+          resort_id?: string
+          tier?: Database["public"]["Enums"]["cota_tier"]
+          unit_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cotas_resort_id_fkey"
+            columns: ["resort_id"]
+            isOneToOne: false
+            referencedRelation: "resorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          admin_notes: string | null
+          cota_id: string | null
+          created_at: string
+          doc_type: string
+          file_name: string
+          file_url: string
+          id: string
+          status: Database["public"]["Enums"]["document_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          cota_id?: string | null
+          created_at?: string
+          doc_type: string
+          file_name: string
+          file_url: string
+          id?: string
+          status?: Database["public"]["Enums"]["document_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          cota_id?: string | null
+          created_at?: string
+          doc_type?: string
+          file_name?: string
+          file_url?: string
+          id?: string
+          status?: Database["public"]["Enums"]["document_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_cota_id_fkey"
+            columns: ["cota_id"]
+            isOneToOne: false
+            referencedRelation: "cotas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listings: {
+        Row: {
+          cota_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          price: number
+          seller_id: string
+          status: Database["public"]["Enums"]["listing_status"]
+          type: Database["public"]["Enums"]["listing_type"]
+          updated_at: string
+          week_end: string | null
+          week_start: string | null
+        }
+        Insert: {
+          cota_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          price: number
+          seller_id: string
+          status?: Database["public"]["Enums"]["listing_status"]
+          type: Database["public"]["Enums"]["listing_type"]
+          updated_at?: string
+          week_end?: string | null
+          week_start?: string | null
+        }
+        Update: {
+          cota_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          price?: number
+          seller_id?: string
+          status?: Database["public"]["Enums"]["listing_status"]
+          type?: Database["public"]["Enums"]["listing_type"]
+          updated_at?: string
+          week_end?: string | null
+          week_start?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_cota_id_fkey"
+            columns: ["cota_id"]
+            isOneToOne: false
+            referencedRelation: "cotas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          proposal_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          proposal_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          proposal_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          cpf: string | null
+          created_at: string
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          cpf?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          cpf?: string | null
+          created_at?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      proposals: {
+        Row: {
+          amount: number
+          buyer_id: string
+          counter_amount: number | null
+          created_at: string
+          id: string
+          listing_id: string
+          message: string | null
+          seller_id: string
+          status: Database["public"]["Enums"]["proposal_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          buyer_id: string
+          counter_amount?: number | null
+          created_at?: string
+          id?: string
+          listing_id: string
+          message?: string | null
+          seller_id: string
+          status?: Database["public"]["Enums"]["proposal_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          buyer_id?: string
+          counter_amount?: number | null
+          created_at?: string
+          id?: string
+          listing_id?: string
+          message?: string | null
+          seller_id?: string
+          status?: Database["public"]["Enums"]["proposal_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resorts: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          location: string
+          name: string
+          state: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          location: string
+          name: string
+          state: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          location?: string
+          name?: string
+          state?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          buyer_id: string
+          created_at: string
+          id: string
+          listing_id: string
+          pix_code: string | null
+          platform_fee: number
+          proposal_id: string
+          seller_amount: number
+          seller_id: string
+          status: Database["public"]["Enums"]["transaction_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          buyer_id: string
+          created_at?: string
+          id?: string
+          listing_id: string
+          pix_code?: string | null
+          platform_fee: number
+          proposal_id: string
+          seller_amount: number
+          seller_id: string
+          status?: Database["public"]["Enums"]["transaction_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          listing_id?: string
+          pix_code?: string | null
+          platform_fee?: number
+          proposal_id?: string
+          seller_amount?: number
+          seller_id?: string
+          status?: Database["public"]["Enums"]["transaction_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          transaction_id: string | null
+          type: string
+          wallet_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          transaction_id?: string | null
+          type: string
+          wallet_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          transaction_id?: string | null
+          type?: string
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallets: {
+        Row: {
+          available_balance: number
+          created_at: string
+          id: string
+          pending_balance: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available_balance?: number
+          created_at?: string
+          id?: string
+          pending_balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          available_balance?: number
+          created_at?: string
+          id?: string
+          pending_balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "owner" | "buyer"
+      cota_tier: "diamante" | "ouro" | "prata"
+      document_status: "pendente" | "aprovado" | "rejeitado"
+      listing_status: "pendente" | "aprovado" | "rejeitado"
+      listing_type: "aluguel" | "venda"
+      proposal_status: "pendente" | "aceita" | "recusada" | "contra_proposta"
+      transaction_status:
+        | "pendente"
+        | "pago_retido"
+        | "em_uso"
+        | "finalizado"
+        | "cancelado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +637,20 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "owner", "buyer"],
+      cota_tier: ["diamante", "ouro", "prata"],
+      document_status: ["pendente", "aprovado", "rejeitado"],
+      listing_status: ["pendente", "aprovado", "rejeitado"],
+      listing_type: ["aluguel", "venda"],
+      proposal_status: ["pendente", "aceita", "recusada", "contra_proposta"],
+      transaction_status: [
+        "pendente",
+        "pago_retido",
+        "em_uso",
+        "finalizado",
+        "cancelado",
+      ],
+    },
   },
 } as const
