@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -10,19 +10,22 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Sparkles, Tag, ArrowRight, CreditCard, Receipt, Ticket } from "lucide-react";
+import { Crown, Sparkles, Tag, ArrowRight, CreditCard, Receipt, Ticket, Users, Info } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const NovoAnuncioPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedCotaId = searchParams.get("cota_id") || "";
+
   const [cotas, setCotas] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
-    cota_id: "",
+    cota_id: preselectedCotaId,
     type: "aluguel" as "aluguel" | "venda" | "ingresso",
     price: "",
     description: "",
@@ -33,6 +36,7 @@ const NovoAnuncioPage = () => {
     access_description: "",
   });
 
+  const selectedCota = cotas.find((c) => c.id === form.cota_id);
   const selectedPlan = plans.find((p) => p.id === form.plan_id);
   const boostDays = parseInt(form.boost_days) || 0;
   const boostFee = (selectedPlan?.daily_rate || 0) * boostDays;
@@ -43,14 +47,44 @@ const NovoAnuncioPage = () => {
       supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id).eq("is_active", true).order("cota_type"),
       supabase.from("listing_plans").select("*").eq("is_active", true).order("sort_priority", { ascending: true }),
     ]).then(([cotasRes, plansRes]) => {
-      setCotas(cotasRes.data || []);
+      const cotasData = cotasRes.data || [];
+      setCotas(cotasData);
       const plansData = plansRes.data || [];
       setPlans(plansData);
-      // Default to basico
       const basico = plansData.find((p: any) => p.name === "basico");
       if (basico) setForm((f) => ({ ...f, plan_id: basico.id }));
+
+      // Auto-set type if preselected cota is ingresso
+      if (preselectedCotaId) {
+        const preselected = cotasData.find((c: any) => c.id === preselectedCotaId);
+        if (preselected?.cota_type === "ingresso") {
+          setForm((f) => ({
+            ...f,
+            cota_id: preselectedCotaId,
+            type: "ingresso",
+            quantity: String(preselected.monthly_access_limit || 1),
+            price: preselected.suggested_price ? String(preselected.suggested_price) : "",
+          }));
+        }
+      }
     });
-  }, [user]);
+  }, [user, preselectedCotaId]);
+
+  // When cota changes, auto-set type
+  const handleCotaChange = (cotaId: string) => {
+    const cota = cotas.find((c) => c.id === cotaId);
+    if (cota?.cota_type === "ingresso") {
+      setForm((f) => ({
+        ...f,
+        cota_id: cotaId,
+        type: "ingresso",
+        quantity: String(cota.monthly_access_limit || 1),
+        price: cota.suggested_price ? String(cota.suggested_price) : f.price,
+      }));
+    } else {
+      setForm((f) => ({ ...f, cota_id: cotaId, type: "aluguel" }));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,12 +109,13 @@ const NovoAnuncioPage = () => {
       boost_payment_method: form.boost_payment_method,
       quantity: form.type === "ingresso" && form.quantity ? parseInt(form.quantity) : null,
       access_description: form.type === "ingresso" ? form.access_description || null : null,
+      status: "pendente" as const,
     }]);
 
     if (error) {
       toast.error("Erro ao criar anúncio: " + error.message);
     } else {
-      toast.success("Anúncio criado com sucesso! Aguardando aprovação.");
+      toast.success("Anúncio criado com sucesso! Aguardando aprovação do administrador.");
       navigate("/dashboard/cotas");
     }
     setSubmitting(false);
@@ -104,12 +139,16 @@ const NovoAnuncioPage = () => {
     premium: "border-accent ring-1 ring-accent/30 bg-accent/5",
   };
 
+  const isIngresso = form.type === "ingresso";
+  const ticketQty = parseInt(form.quantity) || 0;
+  const ticketPrice = parseFloat(form.price) || 0;
+
   return (
     <DashboardLayout>
       <div className="max-w-2xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">Novo Anúncio</h1>
-          <p className="text-muted-foreground">Publique sua cota para aluguel, venda ou ingresso</p>
+          <p className="text-muted-foreground">Publique sua cota para aluguel, venda ou ingresso. O anúncio será enviado para aprovação.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -121,12 +160,17 @@ const NovoAnuncioPage = () => {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Cota</Label>
-                <Select value={form.cota_id} onValueChange={(v) => setForm({ ...form, cota_id: v })}>
+                <Select value={form.cota_id} onValueChange={handleCotaChange}>
                   <SelectTrigger><SelectValue placeholder="Selecione a cota" /></SelectTrigger>
                   <SelectContent>
                     {cotas.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.resorts?.name} — Unidade {c.unit_number} ({c.tier})
+                        <span className="flex items-center gap-2">
+                          {c.cota_type === 'ingresso' ? (
+                            <Ticket className="h-3.5 w-3.5 text-accent" />
+                          ) : null}
+                          {c.resorts?.name} — {c.cota_type === 'ingresso' ? c.unit_number : `Unidade ${c.unit_number}`} ({c.tier})
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -140,10 +184,29 @@ const NovoAnuncioPage = () => {
                   </p>
                 )}
               </div>
+
+              {/* Info banner for ingresso cota */}
+              {selectedCota?.cota_type === "ingresso" && (
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-accent/5 border border-accent/20">
+                  <Info className="h-4 w-4 text-accent mt-0.5 shrink-0" />
+                  <div className="text-xs text-muted-foreground">
+                    <p>Esta cota é do tipo <strong className="text-accent">Ingresso/Acesso</strong>.</p>
+                    <p className="mt-1">
+                      Possui <strong className="text-foreground">{selectedCota.monthly_access_limit} acesso(s)/mês</strong> para{" "}
+                      <strong className="text-foreground">{selectedCota.max_guests} pessoa(s)</strong> por entrada.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Tipo</Label>
-                  <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as "aluguel" | "venda" | "ingresso" })}>
+                  <Select
+                    value={form.type}
+                    onValueChange={(v) => setForm({ ...form, type: v as "aluguel" | "venda" | "ingresso" })}
+                    disabled={selectedCota?.cota_type === "ingresso"}
+                  >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="aluguel">Aluguel (semana)</SelectItem>
@@ -158,46 +221,42 @@ const NovoAnuncioPage = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Preço (R$)</Label>
+                  <Label>{isIngresso ? "Preço por ingresso (R$)" : "Preço (R$)"}</Label>
                   <Input
                     type="number"
                     min="1"
                     step="0.01"
-                    placeholder="Ex: 3200.00"
+                    placeholder={isIngresso ? "Ex: 120.00" : "Ex: 3200.00"}
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                     required
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>Descrição (opcional)</Label>
-                <Textarea
-                  placeholder="Descreva detalhes do anúncio..."
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                />
-              </div>
 
-              {/* Campos específicos para ingresso */}
-              {form.type === "ingresso" && (
-                <div className="space-y-4 p-4 rounded-lg bg-accent/5 border border-accent/20">
+              {/* Ingresso-specific fields */}
+              {isIngresso && (
+                <div className="space-y-4 p-4 rounded-xl bg-accent/5 border border-accent/20">
                   <div className="flex items-center gap-2 text-accent">
                     <Ticket className="h-4 w-4" />
-                    <span className="text-sm font-semibold">Detalhes do Ingresso/Acesso</span>
+                    <span className="text-sm font-semibold">Detalhes da Venda de Ingresso</span>
                   </div>
+
                   <div className="space-y-2">
-                    <Label>Quantidade disponível</Label>
+                    <Label className="font-semibold">Quantidade de ingressos à venda *</Label>
                     <Input
                       type="number"
                       min="1"
-                      placeholder="Ex: 2 convites"
+                      placeholder="Ex: 2"
                       value={form.quantity}
                       onChange={(e) => setForm({ ...form, quantity: e.target.value })}
                       required
                     />
-                    <p className="text-[11px] text-muted-foreground">Informe quantos ingressos/acessos você tem para vender</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      O comprador poderá escolher comprar <strong>1 ingresso</strong> ou <strong>todos os {form.quantity || '—'} ingressos</strong> disponíveis.
+                    </p>
                   </div>
+
                   <div className="space-y-2">
                     <Label>O que o acesso inclui</Label>
                     <Textarea
@@ -206,8 +265,42 @@ const NovoAnuncioPage = () => {
                       onChange={(e) => setForm({ ...form, access_description: e.target.value })}
                     />
                   </div>
+
+                  {/* Pricing summary */}
+                  {ticketQty > 0 && ticketPrice > 0 && (
+                    <div className="rounded-lg bg-gradient-to-br from-accent/10 to-gold/10 border border-accent/20 p-4 space-y-2">
+                      <p className="text-xs font-bold text-accent uppercase tracking-wider">Resumo para o Comprador</p>
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">1 ingresso</span>
+                          <span className="font-bold text-foreground">R$ {ticketPrice.toFixed(2)}</span>
+                        </div>
+                        {ticketQty > 1 && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">{ticketQty} ingressos (todos)</span>
+                            <span className="font-bold text-accent">R$ {(ticketPrice * ticketQty).toFixed(2)}</span>
+                          </div>
+                        )}
+                      </div>
+                      {selectedCota && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-2 pt-2 border-t border-accent/10">
+                          <Users className="h-3 w-3" />
+                          <span>Cada ingresso dá direito a {selectedCota.max_guests} {selectedCota.max_guests === 1 ? 'pessoa' : 'pessoas'}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label>Descrição (opcional)</Label>
+                <Textarea
+                  placeholder="Descreva detalhes do anúncio..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -265,7 +358,6 @@ const NovoAnuncioPage = () => {
                 })}
               </div>
 
-              {/* Boost days & payment */}
               {selectedPlan && selectedPlan.name !== "basico" && (
                 <div className="space-y-4 pt-4 border-t border-border/50">
                   <div className="grid grid-cols-2 gap-4">
@@ -295,7 +387,6 @@ const NovoAnuncioPage = () => {
                     </div>
                   </div>
 
-                  {/* Cost summary */}
                   <div className="rounded-lg bg-secondary/50 border border-border/30 p-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Plano {selectedPlan.display_name}</span>
@@ -324,7 +415,7 @@ const NovoAnuncioPage = () => {
 
           {/* Submit */}
           <Button type="submit" variant="gold" size="lg" className="w-full gap-2" disabled={submitting || !form.cota_id || !form.price}>
-            {submitting ? "Criando..." : "Publicar Anúncio"}
+            {submitting ? "Criando..." : "Publicar Anúncio (enviar para aprovação)"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
