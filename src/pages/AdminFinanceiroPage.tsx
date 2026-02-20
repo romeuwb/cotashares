@@ -29,7 +29,7 @@ const AdminFinanceiroPage = () => {
   useEffect(() => {
     supabase
       .from("transactions")
-      .select("*, profiles!transactions_seller_id_fkey(full_name)")
+      .select("*")
       .order("created_at", { ascending: false })
       .then(({ data }) => setTransactions(data || []));
   }, []);
