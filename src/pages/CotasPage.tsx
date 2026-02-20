@@ -9,9 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, Megaphone, MapPin, Search, X } from "lucide-react";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, ToggleLeft, ToggleRight, MoreVertical } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +29,9 @@ const CotasPage = () => {
   const [resorts, setResorts] = useState<any[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [resortDialogOpen, setResortDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedCota, setSelectedCota] = useState<any>(null);
   const [creatingResort, setCreatingResort] = useState(false);
   const [resortSearch, setResortSearch] = useState("");
   const [resortDropdownOpen, setResortDropdownOpen] = useState(false);
@@ -145,6 +150,63 @@ const CotasPage = () => {
     } else {
       toast.success("Cota cadastrada com sucesso!");
       setDialogOpen(false);
+      fetchData();
+    }
+  };
+
+  const handleEditCota = (cota: any) => {
+    setSelectedCota(cota);
+    setEditForm({
+      unit_number: cota.unit_number,
+      tier: cota.tier,
+      bedrooms: String(cota.bedrooms),
+      max_guests: String(cota.max_guests),
+      description: cota.description || "",
+    });
+    setEditDialogOpen(true);
+  };
+
+  const [editForm, setEditForm] = useState({
+    unit_number: "",
+    tier: "prata",
+    bedrooms: "1",
+    max_guests: "2",
+    description: "",
+  });
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCota) return;
+    const { error } = await supabase
+      .from("cotas")
+      .update({
+        unit_number: editForm.unit_number,
+        tier: editForm.tier as "diamante" | "ouro" | "prata",
+        bedrooms: parseInt(editForm.bedrooms),
+        max_guests: parseInt(editForm.max_guests),
+        description: editForm.description || null,
+      })
+      .eq("id", selectedCota.id);
+
+    if (error) {
+      toast.error("Erro ao atualizar: " + error.message);
+    } else {
+      toast.success("Cota atualizada com sucesso!");
+      setEditDialogOpen(false);
+      setSelectedCota(null);
+      fetchData();
+    }
+  };
+
+  const handleDeleteCota = async () => {
+    if (!selectedCota) return;
+    const { error } = await supabase.from("cotas").delete().eq("id", selectedCota.id);
+    if (error) {
+      toast.error("Erro ao excluir: " + error.message);
+    } else {
+      toast.success("Cota excluída com sucesso!");
+      setDeleteDialogOpen(false);
+      setSelectedCota(null);
       fetchData();
     }
   };
@@ -338,9 +400,34 @@ const CotasPage = () => {
                       <h3 className="font-display font-semibold text-foreground">{cota.resorts?.name}</h3>
                       <p className="text-sm text-muted-foreground">Unidade {cota.unit_number}</p>
                     </div>
-                    <Badge className={tierStyles[cota.tier]}>
-                      {cota.tier.charAt(0).toUpperCase() + cota.tier.slice(1)}
-                    </Badge>
+                    <div className="flex items-center gap-1">
+                      <Badge className={tierStyles[cota.tier]}>
+                        {cota.tier.charAt(0).toUpperCase() + cota.tier.slice(1)}
+                      </Badge>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
+                            <MoreVertical className="h-4 w-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditCota(cota)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setSelectedCota(cota);
+                              setDeleteDialogOpen(true);
+                            }}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {cota.bedrooms} quartos · {cota.max_guests} hóspedes
@@ -348,6 +435,9 @@ const CotasPage = () => {
                   <p className="text-xs text-muted-foreground/70 mt-1">
                     {cota.resorts?.location}, {cota.resorts?.state}
                   </p>
+                  {cota.description && (
+                    <p className="text-xs text-muted-foreground/60 mt-2 line-clamp-2">{cota.description}</p>
+                  )}
                 </CardContent>
               </Card>
             ))}
@@ -410,6 +500,70 @@ const CotasPage = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog para editar cota */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <Pencil className="h-5 w-5 text-accent" />
+              Editar Cota
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Nº da Unidade</Label>
+                <Input value={editForm.unit_number} onChange={(e) => setEditForm({ ...editForm, unit_number: e.target.value })} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Categoria</Label>
+                <Select value={editForm.tier} onValueChange={(v) => setEditForm({ ...editForm, tier: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="diamante">Diamante</SelectItem>
+                    <SelectItem value="ouro">Ouro</SelectItem>
+                    <SelectItem value="prata">Prata</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Quartos</Label>
+                <Input type="number" min="1" value={editForm.bedrooms} onChange={(e) => setEditForm({ ...editForm, bedrooms: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Hóspedes</Label>
+                <Input type="number" min="1" value={editForm.max_guests} onChange={(e) => setEditForm({ ...editForm, max_guests: e.target.value })} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Descrição</Label>
+              <Textarea value={editForm.description} onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
+            </div>
+            <Button type="submit" variant="gold" className="w-full">Salvar Alterações</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmação de exclusão */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Cota</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir a cota <strong>{selectedCota?.resorts?.name} - Unidade {selectedCota?.unit_number}</strong>? Esta ação não pode ser desfeita e todos os anúncios vinculados serão afetados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteCota} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 };
