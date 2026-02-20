@@ -19,6 +19,8 @@ const NovoAnuncioPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedCotaId = searchParams.get("cota_id") || "";
+  const editListingId = searchParams.get("listing_id") || "";
+  const isEditMode = !!editListingId;
 
   const [cotas, setCotas] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
@@ -47,11 +49,37 @@ const NovoAnuncioPage = () => {
     Promise.all([
       supabase.from("cotas").select("*, resorts(*)").eq("owner_id", user.id).eq("is_active", true).order("cota_type"),
       supabase.from("listing_plans").select("*").eq("is_active", true).order("sort_priority", { ascending: true }),
-    ]).then(([cotasRes, plansRes]) => {
+    ]).then(async ([cotasRes, plansRes]) => {
       const cotasData = cotasRes.data || [];
       setCotas(cotasData);
       const plansData = plansRes.data || [];
       setPlans(plansData);
+
+      // Edit mode: fetch listing and pre-fill form
+      if (editListingId) {
+        const { data: listing } = await supabase
+          .from("listings")
+          .select("*")
+          .eq("id", editListingId)
+          .single();
+
+        if (listing) {
+          setForm({
+            cota_id: listing.cota_id,
+            type: listing.type,
+            price: String(listing.price),
+            description: listing.description || "",
+            plan_id: listing.plan_id || plansData.find((p: any) => p.name === "basico")?.id || "",
+            boost_days: String(listing.boost_days || 0),
+            boost_payment_method: listing.boost_payment_method || "repasse",
+            quantity: listing.quantity ? String(listing.quantity) : "",
+            access_description: listing.access_description || "",
+            rental_period: (listing.rental_period || "semana") as "diaria" | "semana" | "quinzena" | "mes",
+          });
+          return;
+        }
+      }
+
       const basico = plansData.find((p: any) => p.name === "basico");
       if (basico) setForm((f) => ({ ...f, plan_id: basico.id }));
 
@@ -69,7 +97,7 @@ const NovoAnuncioPage = () => {
         }
       }
     });
-  }, [user, preselectedCotaId]);
+  }, [user, preselectedCotaId, editListingId]);
 
   // When cota changes, auto-set type
   const handleCotaChange = (cotaId: string) => {
@@ -96,8 +124,7 @@ const NovoAnuncioPage = () => {
     const boostStart = boostDays > 0 ? now.toISOString() : null;
     const boostEnd = boostDays > 0 ? new Date(now.getTime() + boostDays * 86400000).toISOString() : null;
 
-    const { error } = await supabase.from("listings").insert([{
-      seller_id: user.id,
+    const listingData = {
       cota_id: form.cota_id,
       type: form.type,
       price: parseFloat(form.price),
@@ -111,13 +138,25 @@ const NovoAnuncioPage = () => {
       quantity: form.type === "ingresso" && form.quantity ? parseInt(form.quantity) : null,
       access_description: form.type === "ingresso" ? form.access_description || null : null,
       rental_period: form.type === "aluguel" ? form.rental_period : null,
-      status: "pendente" as const,
-    }]);
+    };
+
+    let error;
+    if (isEditMode) {
+      const result = await supabase.from("listings").update(listingData).eq("id", editListingId);
+      error = result.error;
+    } else {
+      const result = await supabase.from("listings").insert([{
+        ...listingData,
+        seller_id: user.id,
+        status: "pendente" as const,
+      }]);
+      error = result.error;
+    }
 
     if (error) {
-      toast.error("Erro ao criar anúncio: " + error.message);
+      toast.error(`Erro ao ${isEditMode ? "atualizar" : "criar"} anúncio: ` + error.message);
     } else {
-      toast.success("Anúncio criado com sucesso! Aguardando aprovação do administrador.");
+      toast.success(isEditMode ? "Anúncio atualizado com sucesso!" : "Anúncio criado com sucesso! Aguardando aprovação do administrador.");
       navigate("/dashboard/cotas");
     }
     setSubmitting(false);
@@ -149,8 +188,8 @@ const NovoAnuncioPage = () => {
     <DashboardLayout>
       <div className="max-w-2xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">Novo Anúncio</h1>
-          <p className="text-muted-foreground">Publique sua cota para aluguel, venda ou ingresso. O anúncio será enviado para aprovação.</p>
+          <h1 className="text-2xl font-display font-bold text-foreground">{isEditMode ? "Editar Anúncio" : "Novo Anúncio"}</h1>
+          <p className="text-muted-foreground">{isEditMode ? "Atualize os dados do seu anúncio." : "Publique sua cota para aluguel, venda ou ingresso. O anúncio será enviado para aprovação."}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -457,7 +496,7 @@ const NovoAnuncioPage = () => {
               Cancelar
             </Button>
             <Button type="submit" variant="gold" size="lg" className="flex-1 gap-2" disabled={submitting || !form.cota_id || !form.price}>
-              {submitting ? "Criando..." : "Publicar Anúncio"}
+              {submitting ? (isEditMode ? "Salvando..." : "Criando...") : (isEditMode ? "Salvar Alterações" : "Publicar Anúncio")}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </div>

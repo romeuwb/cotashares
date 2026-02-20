@@ -117,6 +117,7 @@ const MarketplacePage = () => {
       boostPlan: listing.listing_plans?.name || null,
       quantity: listing.quantity,
       hasVirtualTour: !!listing.cotas?.virtual_tour_url,
+      rentalPeriod: listing.rental_period || "semana",
     };
   };
 

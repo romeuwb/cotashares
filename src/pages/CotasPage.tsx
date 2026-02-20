@@ -459,10 +459,17 @@ const CotasPage = () => {
                       ? "Tour Virtual (plano Básico não inclui)"
                       : (cota.virtual_tour_url || cota.virtual_tour_photo_url) ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
-                    <Megaphone className="mr-2 h-4 w-4" />
-                    Criar Anúncio
-                  </DropdownMenuItem>
+                  {listing ? (
+                    <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}&listing_id=${listing.id}`)}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Editar Anúncio
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
+                      <Megaphone className="mr-2 h-4 w-4" />
+                      Criar Anúncio
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={() => handleEditCota(cota)}>
                     <Pencil className="mr-2 h-4 w-4" />
                     Editar
