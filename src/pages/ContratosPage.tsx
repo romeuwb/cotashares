@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { FileText, Download, Eye, Loader2, CheckCircle2 } from "lucide-react";
+import { FileText, Download, Eye, Loader2, CheckCircle2, Stamp } from "lucide-react";
 import TransactionTracker, { getAluguelSteps } from "@/components/TransactionTracker";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -80,7 +80,8 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
     .amount-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 11pt; }
     .amount-row.total { border-top: 2px solid #b8860b; margin-top: 8px; padding-top: 10px; font-weight: bold; font-size: 13pt; color: #b8860b; }
     .clauses ol { padding-left: 22px; }
-    .clauses li { margin-bottom: 12px; font-size: 10.5pt; line-height: 1.6; color: #333; }
+    .clauses li { margin-bottom: 14px; font-size: 10.5pt; line-height: 1.65; color: #333; }
+    .clause-highlight { background: #fff8e1; border-left: 4px solid #b8860b; padding: 10px 14px; margin-bottom: 14px; border-radius: 0 4px 4px 0; font-size: 10.5pt; line-height: 1.65; color: #333; list-style: none; }
     .signatures { margin-top: 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
     .sig-block { text-align: center; }
     .sig-line { border-top: 1px solid #555; margin-top: 50px; padding-top: 8px; font-size: 10pt; }
@@ -102,11 +103,11 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
     <div class="section-title">Partes Envolvidas</div>
     <div class="grid">
       <div class="field">
-        <label>Proprietário / Cedente (Vendedor)</label>
+        <label>Proprietário / Cedente (Locador)</label>
         <span>${sellerProfile?.full_name || "—"}</span>
       </div>
       <div class="field">
-        <label>Locatário / Cessionário (Comprador)</label>
+        <label>Locatário / Cessionário (Hóspede)</label>
         <span>${buyerProfile?.full_name || "—"}</span>
       </div>
       <div class="field">
@@ -149,12 +150,12 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
       </div>
       ${weekStart ? `
       <div class="field">
-        <label>Data de Entrada</label>
+        <label>Data de Entrada (Check-in)</label>
         <span>${weekStart}</span>
       </div>` : ""}
       ${weekEnd ? `
       <div class="field">
-        <label>Data de Saída</label>
+        <label>Data de Saída (Check-out)</label>
         <span>${weekEnd}</span>
       </div>` : ""}
     </div>
@@ -185,13 +186,19 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
   <div class="section clauses">
     <div class="section-title">Cláusulas e Condições</div>
     <ol>
-      <li><strong>Objeto:</strong> O presente contrato tem por objeto a ${type.toLowerCase()} da unidade habitacional descrita acima, situada no resort ${resort}, pelo período negociado entre as partes.</li>
-      <li><strong>Custódia (Escrow):</strong> O valor total será retido pela plataforma CotaShare até a confirmação do check-in pelo locatário, quando então será liberado ao proprietário, deduzida a taxa de serviço.</li>
-      <li><strong>Obrigações do Proprietário:</strong> Garantir o acesso à unidade nas datas acordadas, informar eventuais restrições com antecedência mínima de 72 horas e manter a unidade nas condições descritas no anúncio.</li>
-      <li><strong>Obrigações do Locatário:</strong> Realizar o pagamento integral antes do período de uso, zelar pelo patrimônio durante a estadia, respeitar os regulamentos internos do resort e comunicar qualquer problema em até 24h do check-in.</li>
-      <li><strong>Cancelamento:</strong> O cancelamento pelo locatário em até 48h antes do check-in implica devolução de 50% do valor pago. Após esse prazo, não haverá reembolso, salvo acordo entre as partes.</li>
-      <li><strong>Mediação:</strong> Eventuais disputas serão mediadas pela plataforma CotaShare, que atuará como intermediária neutra. Persistindo o conflito, as partes elegem o Foro da Comarca de São Paulo como competente.</li>
-      <li><strong>Vigência:</strong> Este contrato produz efeitos a partir da data de emissão e permanece válido até o encerramento da transação registrada na plataforma.</li>
+      <li><strong>Cláusula 1ª — Objeto:</strong> O presente contrato tem por objeto a ${type.toLowerCase()} da unidade habitacional descrita acima, situada no resort ${resort}, pelo período negociado entre as partes na plataforma CotaShare.</li>
+
+      <li class="clause-highlight">
+        <strong>Cláusula 2ª — Direito de Uso por Terceiros (Lei nº 13.777/2018 — Art. 1.358-K do Código Civil):</strong><br/>
+        O LOCADOR, na qualidade de titular de fração imobiliária regida pela Lei 13.777/18, exerce neste ato seu direito de cessão de uso a terceiros. Fica o CONDÔMINO/RESORT obrigado a autorizar o check-in do LOCATÁRIO mediante a apresentação deste instrumento e do documento de identificação, sob pena de violação ao direito de propriedade e livre disposição do bem (Art. 1.358-K do Código Civil).
+      </li>
+
+      <li><strong>Cláusula 3ª — Custódia (Escrow):</strong> O valor total será retido pela plataforma CotaShare até a confirmação do check-in pelo locatário, quando então será liberado ao proprietário, deduzida a taxa de serviço contratada.</li>
+      <li><strong>Cláusula 4ª — Obrigações do Proprietário:</strong> Garantir o acesso à unidade nas datas acordadas, informar eventuais restrições com antecedência mínima de 72 horas e manter a unidade nas condições descritas no anúncio da plataforma.</li>
+      <li><strong>Cláusula 5ª — Obrigações do Locatário:</strong> Realizar o pagamento integral antes do período de uso, zelar pelo patrimônio durante a estadia, respeitar os regulamentos internos do resort e comunicar qualquer problema em até 24h do check-in.</li>
+      <li><strong>Cláusula 6ª — Cancelamento:</strong> O cancelamento pelo locatário em até 48h antes do check-in implica devolução de 50% do valor pago. Após esse prazo, não haverá reembolso, salvo acordo mútuo entre as partes e anuência da plataforma.</li>
+      <li><strong>Cláusula 7ª — Mediação e Foro:</strong> Eventuais disputas serão mediadas pela plataforma CotaShare, que atuará como intermediária neutra. Persistindo o conflito, as partes elegem o Foro da Comarca de São Paulo — SP como competente, com renúncia a qualquer outro.</li>
+      <li><strong>Cláusula 8ª — Vigência:</strong> Este contrato produz efeitos a partir da data de emissão e permanece válido até o encerramento da transação registrada na plataforma, observado o prazo legal de prescrição.</li>
     </ol>
   </div>
 
@@ -200,38 +207,177 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
       <div class="sig-line">
         <strong>${sellerProfile?.full_name || "Proprietário"}</strong>
         <div class="sig-sub">CPF: ${sellerProfile?.cpf || "—"}</div>
-        <div class="sig-sub">Proprietário / Cedente</div>
+        <div class="sig-sub">Proprietário / Locador / Cedente</div>
       </div>
     </div>
     <div class="sig-block">
       <div class="sig-line">
         <strong>${buyerProfile?.full_name || "Locatário"}</strong>
         <div class="sig-sub">CPF: ${buyerProfile?.cpf || "—"}</div>
-        <div class="sig-sub">Locatário / Cessionário</div>
+        <div class="sig-sub">Locatário / Cessionário / Hóspede</div>
       </div>
     </div>
   </div>
 
   <div class="footer">
     Contrato gerado eletronicamente pela plataforma CotaShare &nbsp;|&nbsp; ${today}
-    <br/>Protocolo: #${txn.id.slice(0, 8).toUpperCase()} &nbsp;|&nbsp; Este documento tem validade legal conforme Lei nº 14.063/2020.
+    <br/>Protocolo: #${txn.id.slice(0, 8).toUpperCase()} &nbsp;|&nbsp; Validade legal conforme Lei nº 14.063/2020 e Lei nº 13.777/2018.
   </div>
 </body>
 </html>`;
 }
 
-// ── Download as PDF via print dialog ──────────────────────────────────────
-function downloadContractPDF(txn: any, buyerProfile: any, sellerProfile: any) {
-  const html = buildContractHTML(txn, buyerProfile, sellerProfile);
+// ── Authorization Letter (Ofício) HTML builder ────────────────────────────
+function buildOficioHTML(txn: any, buyerProfile: any, sellerProfile: any): string {
+  const resort = txn.listings?.cotas?.resorts?.name || "—";
+  const unit = txn.listings?.cotas?.unit_number || "—";
+  const weekStart = txn.listings?.week_start
+    ? new Date(txn.listings.week_start).toLocaleDateString("pt-BR")
+    : "a confirmar";
+  const weekEnd = txn.listings?.week_end
+    ? new Date(txn.listings.week_end).toLocaleDateString("pt-BR")
+    : "a confirmar";
+
+  const today = new Date().toLocaleDateString("pt-BR", {
+    day: "2-digit", month: "long", year: "numeric",
+  });
+  const cityDate = `São Paulo, ${today}`;
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ofício de Autorização de Hospedagem — CotaShare</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Arial', sans-serif; font-size: 12pt; color: #1a1a1a; background: #fff; padding: 70px 90px; line-height: 1.8; }
+    .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 40px; border-bottom: 2px solid #1a1a1a; padding-bottom: 16px; }
+    .logo { font-size: 22pt; font-weight: bold; }
+    .logo span { color: #b8860b; }
+    .header-right { text-align: right; font-size: 9pt; color: #555; }
+    .doc-title { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; margin: 30px 0 8px; }
+    .doc-ref { text-align: center; font-size: 10pt; color: #777; margin-bottom: 40px; }
+    .to-block { margin-bottom: 28px; }
+    .to-block p { margin-bottom: 2px; }
+    .label { font-weight: bold; }
+    .body-text { margin-bottom: 18px; text-align: justify; font-size: 11.5pt; }
+    .highlight { background: #fffbf0; border: 1px solid #d4a017; border-radius: 4px; padding: 14px 18px; margin: 24px 0; }
+    .highlight table { width: 100%; border-collapse: collapse; }
+    .highlight table td { padding: 4px 8px; font-size: 11pt; }
+    .highlight table td:first-child { color: #777; width: 45%; }
+    .highlight table td:last-child { font-weight: 600; }
+    .legal-note { font-size: 9.5pt; color: #555; border-top: 1px solid #ddd; padding-top: 14px; margin-top: 30px; text-align: justify; }
+    .closing { margin-top: 40px; margin-bottom: 60px; }
+    .signature-area { margin-top: 70px; }
+    .sig-line { border-top: 1px solid #333; display: inline-block; width: 280px; padding-top: 6px; font-size: 10.5pt; }
+    .footer { margin-top: 48px; text-align: center; font-size: 8.5pt; color: #aaa; border-top: 1px solid #eee; padding-top: 14px; }
+    @media print { body { padding: 50px 70px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="logo">Cota<span>Share</span></div>
+      <div style="font-size:9pt;color:#777;margin-top:2px;">Plataforma de Negociação de Cotas de Resort</div>
+    </div>
+    <div class="header-right">
+      <div>Protocolo: #${txn.id.slice(0, 8).toUpperCase()}</div>
+      <div>${cityDate}</div>
+    </div>
+  </div>
+
+  <div class="doc-title">Ofício de Autorização de Hospedagem</div>
+  <div class="doc-ref">Ref.: Autorização de Check-in — Cessão de Uso de Cota (Lei nº 13.777/2018)</div>
+
+  <div class="to-block">
+    <p><span class="label">À:</span> Gerência / Recepção do ${resort}</p>
+    <p><span class="label">Unidade:</span> ${unit}</p>
+    <p>&nbsp;</p>
+    <p><span class="label">Prezados Senhores,</span></p>
+  </div>
+
+  <p class="body-text">
+    Por meio deste ofício, eu, <strong>${sellerProfile?.full_name || "—"}</strong>, inscrito(a) no CPF sob o nº <strong>${sellerProfile?.cpf || "não informado"}</strong>, na qualidade de <strong>titular de fração de direito real de laje / cota de resort</strong> da unidade acima identificada, venho exercer meu direito legalmente garantido de <strong>cessão temporária de uso a terceiros</strong>, nos termos da <strong>Lei nº 13.777/2018</strong> e do <strong>Art. 1.358-K do Código Civil Brasileiro</strong>.
+  </p>
+
+  <p class="body-text">
+    Nesse sentido, <strong>autorizo expressamente</strong> a realização do check-in da seguinte pessoa, que utilizará a unidade no período abaixo descrito:
+  </p>
+
+  <div class="highlight">
+    <table>
+      <tr>
+        <td>Hóspede Autorizado:</td>
+        <td>${buyerProfile?.full_name || "—"}</td>
+      </tr>
+      <tr>
+        <td>CPF do Hóspede:</td>
+        <td>${buyerProfile?.cpf || "Não informado"}</td>
+      </tr>
+      <tr>
+        <td>Telefone do Hóspede:</td>
+        <td>${buyerProfile?.phone || "Não informado"}</td>
+      </tr>
+      <tr>
+        <td>Resort:</td>
+        <td>${resort}</td>
+      </tr>
+      <tr>
+        <td>Unidade:</td>
+        <td>${unit}</td>
+      </tr>
+      <tr>
+        <td>Data de Entrada (Check-in):</td>
+        <td>${weekStart}</td>
+      </tr>
+      <tr>
+        <td>Data de Saída (Check-out):</td>
+        <td>${weekEnd}</td>
+      </tr>
+      <tr>
+        <td>Protocolo da Transação:</td>
+        <td>#${txn.id.slice(0, 8).toUpperCase()}</td>
+      </tr>
+    </table>
+  </div>
+
+  <p class="body-text">
+    Solicito, portanto, que a equipe de recepção realize o check-in do(a) hóspede acima identificado(a), mediante apresentação de documento de identidade com foto, e que lhe confira todos os direitos de uso da unidade, conforme as regras internas do condomínio.
+  </p>
+
+  <p class="legal-note">
+    <strong>Fundamento Legal:</strong> O proprietário de cota de resort (fração de tempo) possui o direito de ceder temporariamente o uso de sua unidade a terceiros, independentemente de autorização prévia do condomínio, conforme expressamente garantido pelo <strong>Art. 1.358-K, § 2º, do Código Civil</strong> (introduzido pela Lei nº 13.777/2018). O impedimento injustificado ao check-in do cessionário poderá caracterizar violação ao direito de propriedade, sujeitando o condomínio às sanções legais cabíveis.
+  </p>
+
+  <div class="closing">
+    <p>Atenciosamente,</p>
+  </div>
+
+  <div class="signature-area">
+    <div class="sig-line">
+      <strong>${sellerProfile?.full_name || "Proprietário"}</strong><br/>
+      <span style="font-size:10pt;color:#555;">CPF: ${sellerProfile?.cpf || "—"}</span><br/>
+      <span style="font-size:10pt;color:#555;">Proprietário / Titular da Cota</span><br/>
+      <span style="font-size:10pt;color:#555;">${sellerProfile?.phone || ""}</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Documento gerado pela plataforma CotaShare &nbsp;|&nbsp; ${cityDate}
+    <br/>Protocolo: #${txn.id.slice(0, 8).toUpperCase()} &nbsp;|&nbsp; Lei nº 13.777/2018 — Art. 1.358-K do Código Civil
+  </div>
+</body>
+</html>`;
+}
+
+// ── Print helpers ──────────────────────────────────────────────────────────
+function openPrintWindow(html: string) {
   const win = window.open("", "_blank", "width=900,height=700");
-  if (!win) {
-    alert("Permita pop-ups para baixar o contrato.");
-    return;
-  }
+  if (!win) { alert("Permita pop-ups para gerar o documento."); return; }
   win.document.write(html);
   win.document.close();
   win.focus();
-  setTimeout(() => { win.print(); }, 600);
+  setTimeout(() => win.print(), 600);
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────
@@ -241,6 +387,7 @@ const ContratosPage = () => {
   const [profiles, setProfiles] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [previewTxn, setPreviewTxn] = useState<any | null>(null);
+  const [previewMode, setPreviewMode] = useState<"contrato" | "oficio">("contrato");
 
   useEffect(() => {
     if (!user) return;
@@ -254,7 +401,6 @@ const ContratosPage = () => {
       const txns = data || [];
       setTransactions(txns);
 
-      // Fetch profiles for all unique user ids
       const ids = Array.from(
         new Set(txns.flatMap((t: any) => [t.buyer_id, t.seller_id]))
       );
@@ -272,12 +418,17 @@ const ContratosPage = () => {
     load();
   }, [user]);
 
+  const openPreview = (txn: any, mode: "contrato" | "oficio") => {
+    setPreviewMode(mode);
+    setPreviewTxn(txn);
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">Meus Contratos</h1>
-          <p className="text-muted-foreground">Contratos gerados, vouchers e acompanhamento de transações</p>
+          <p className="text-muted-foreground">Contratos, ofícios de autorização e acompanhamento de transações</p>
         </div>
 
         {loading ? (
@@ -302,7 +453,7 @@ const ContratosPage = () => {
               const steps = getAluguelSteps(txn.status);
               const buyer = profiles[txn.buyer_id];
               const seller = profiles[txn.seller_id];
-              const isBuyer = txn.buyer_id === user?.id;
+              const isSeller = txn.seller_id === user?.id;
               const period = txn.listings?.rental_period;
 
               return (
@@ -312,7 +463,7 @@ const ContratosPage = () => {
                       <div>
                         <CardTitle className="font-display text-lg">{resort} — {unit}</CardTitle>
                         <p className="text-sm text-muted-foreground mt-0.5">
-                          Contrato #{txn.id.slice(0, 8).toUpperCase()} · {isBuyer ? "Locatário" : "Proprietário"}
+                          Contrato #{txn.id.slice(0, 8).toUpperCase()} · {isSeller ? "Proprietário" : "Locatário"}
                         </p>
                       </div>
                       <Badge className={statusColors[txn.status] || "border-border text-foreground"}>
@@ -331,10 +482,10 @@ const ContratosPage = () => {
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-y-1.5 text-xs">
-                        <span className="text-muted-foreground">Proprietário</span>
+                        <span className="text-muted-foreground">Proprietário (Locador)</span>
                         <span className="text-foreground font-medium">{seller?.full_name || `ID: ${txn.seller_id.slice(0, 8)}…`}</span>
 
-                        <span className="text-muted-foreground">Locatário</span>
+                        <span className="text-muted-foreground">Locatário (Hóspede)</span>
                         <span className="text-foreground font-medium">{buyer?.full_name || `ID: ${txn.buyer_id.slice(0, 8)}…`}</span>
 
                         {period && (
@@ -345,29 +496,31 @@ const ContratosPage = () => {
                         )}
                         {txn.listings?.week_start && (
                           <>
-                            <span className="text-muted-foreground">Entrada</span>
+                            <span className="text-muted-foreground">Check-in</span>
                             <span className="text-foreground">{new Date(txn.listings.week_start).toLocaleDateString("pt-BR")}</span>
                           </>
                         )}
                         {txn.listings?.week_end && (
                           <>
-                            <span className="text-muted-foreground">Saída</span>
+                            <span className="text-muted-foreground">Check-out</span>
                             <span className="text-foreground">{new Date(txn.listings.week_end).toLocaleDateString("pt-BR")}</span>
                           </>
                         )}
-
                         <span className="text-muted-foreground">Valor Total</span>
                         <span className="text-foreground font-semibold">R$ {Number(txn.amount).toLocaleString("pt-BR")}</span>
-
                         <span className="text-muted-foreground">Taxa Plataforma</span>
                         <span className="text-foreground">R$ {Number(txn.platform_fee).toLocaleString("pt-BR")}</span>
-
                         <span className="text-muted-foreground">Valor Líquido Proprietário</span>
                         <span className="text-foreground">R$ {Number(txn.seller_amount).toLocaleString("pt-BR")}</span>
-
                         <span className="text-muted-foreground">Emissão</span>
                         <span className="text-foreground">{new Date(txn.created_at).toLocaleDateString("pt-BR")}</span>
                       </div>
+                    </div>
+
+                    {/* Legal clause highlight */}
+                    <div className="rounded-lg border border-accent/20 bg-accent/5 px-4 py-3 text-xs text-muted-foreground">
+                      <span className="font-semibold text-accent">Lei nº 13.777/2018 — Art. 1.358-K CC:</span>{" "}
+                      O proprietário pode ceder o uso da cota a terceiros. O resort é obrigado a autorizar o check-in mediante apresentação do contrato e documento de identificação.
                     </div>
 
                     <Separator />
@@ -383,19 +536,41 @@ const ContratosPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-1"
-                        onClick={() => setPreviewTxn(txn)}
+                        className="gap-1.5"
+                        onClick={() => openPreview(txn, "contrato")}
                       >
                         <Eye className="h-4 w-4" /> Visualizar Contrato
                       </Button>
                       <Button
                         variant="gold"
                         size="sm"
-                        className="gap-1"
-                        onClick={() => downloadContractPDF(txn, buyer, seller)}
+                        className="gap-1.5"
+                        onClick={() => openPrintWindow(buildContractHTML(txn, buyer, seller))}
                       >
-                        <Download className="h-4 w-4" /> Baixar PDF
+                        <Download className="h-4 w-4" /> Baixar Contrato PDF
                       </Button>
+
+                      {/* Ofício — only visible to the seller (owner) */}
+                      {isSeller && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                            onClick={() => openPreview(txn, "oficio")}
+                          >
+                            <Stamp className="h-4 w-4" /> Ver Ofício
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                            onClick={() => openPrintWindow(buildOficioHTML(txn, buyer, seller))}
+                          >
+                            <Download className="h-4 w-4" /> Gerar Ofício de Autorização
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -405,35 +580,35 @@ const ContratosPage = () => {
         )}
       </div>
 
-      {/* Contract Preview Modal */}
+      {/* Preview Modal */}
       {previewTxn && (
         <Dialog open onOpenChange={() => setPreviewTxn(null)}>
           <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="font-display">
-                Contrato #{previewTxn.id.slice(0, 8).toUpperCase()}
+                {previewMode === "oficio"
+                  ? `Ofício de Autorização — #${previewTxn.id.slice(0, 8).toUpperCase()}`
+                  : `Contrato #${previewTxn.id.slice(0, 8).toUpperCase()}`}
               </DialogTitle>
             </DialogHeader>
             <div
               className="text-sm"
               dangerouslySetInnerHTML={{
-                __html: buildContractHTML(
-                  previewTxn,
-                  profiles[previewTxn.buyer_id],
-                  profiles[previewTxn.seller_id]
-                ),
+                __html: previewMode === "oficio"
+                  ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
+                  : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id]),
               }}
             />
             <div className="flex justify-end gap-2 pt-4 border-t border-border">
               <Button variant="outline" onClick={() => setPreviewTxn(null)}>Fechar</Button>
               <Button
                 variant="gold"
-                className="gap-1"
+                className="gap-1.5"
                 onClick={() =>
-                  downloadContractPDF(
-                    previewTxn,
-                    profiles[previewTxn.buyer_id],
-                    profiles[previewTxn.seller_id]
+                  openPrintWindow(
+                    previewMode === "oficio"
+                      ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
+                      : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
                   )
                 }
               >
