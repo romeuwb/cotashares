@@ -1,7 +1,5 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users, ArrowRight, Heart, Crown, Sparkles, Ticket } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -21,32 +19,9 @@ interface PropertyCardProps {
   quantity?: number;
 }
 
-const tierConfig = {
-  diamante: {
-    label: "Diamante",
-    bg: "bg-gradient-to-r from-accent/20 to-accent/10",
-    text: "text-accent",
-    border: "border-accent/30",
-  },
-  ouro: {
-    label: "Ouro",
-    bg: "bg-gradient-to-r from-gold/20 to-gold/10",
-    text: "text-gold",
-    border: "border-gold/30",
-  },
-  prata: {
-    label: "Prata",
-    bg: "bg-gradient-to-r from-muted-foreground/15 to-muted-foreground/10",
-    text: "text-muted-foreground",
-    border: "border-muted-foreground/30",
-  },
-};
-
-const typeConfig = {
-  aluguel: { label: "Aluguel", bg: "bg-primary/80 text-primary-foreground border-primary-foreground/20" },
-  venda: { label: "Venda", bg: "bg-accent/80 text-accent-foreground border-accent/20" },
-  ingresso: { label: "Ingresso", bg: "bg-gold/80 text-primary border-gold/20" },
-};
+const tierLabels = { diamante: "Diamante", ouro: "Ouro", prata: "Prata" };
+const typeLabels = { aluguel: "Aluguel", venda: "Venda", ingresso: "Ingresso" };
+const priceLabels = { aluguel: "/semana", venda: "", ingresso: "/acesso" };
 
 const PropertyCard = ({
   image,
@@ -64,141 +39,111 @@ const PropertyCard = ({
   quantity,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
-  const tierInfo = tierConfig[tier];
   const isPremium = boostPlan === "premium";
   const isDestaque = boostPlan === "destaque";
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.08 }}
-      className={cn(
-        "group relative bg-card rounded-2xl overflow-hidden border shadow-md hover:shadow-2xl transition-all duration-500",
-        isPremium
-          ? "border-accent/50 ring-1 ring-accent/20 shadow-accent/10"
-          : isDestaque
-          ? "border-gold/40 ring-1 ring-gold/15"
-          : "border-border/40 hover:border-accent/30"
-      )}
+      transition={{ duration: 0.4, delay: index * 0.05 }}
+      className="group cursor-pointer"
     >
-      {/* Boost badge - inside image area, not overlapping top badges */}
-
-      {/* Image Section */}
-      <div className="relative aspect-[16/10] overflow-hidden">
+      {/* Image */}
+      <div className="relative aspect-[4/3] rounded-xl overflow-hidden mb-3">
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
-        {/* Boost badge inside image */}
+        {/* Favorite */}
+        <button
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLiked(!liked); }}
+          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card hover:scale-110 transition-all shadow-sm"
+        >
+          <Heart className={cn("h-4 w-4", liked ? "fill-destructive text-destructive" : "text-foreground/70")} />
+        </button>
+
+        {/* Boost badge */}
         {isPremium && (
-          <div className="absolute bottom-3 left-3 z-20 bg-gradient-to-r from-accent to-accent/80 text-accent-foreground text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 shadow-lg">
+          <div className="absolute top-3 left-3 z-20 bg-accent text-accent-foreground text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
             <Crown className="h-3 w-3" />
             Premium
           </div>
         )}
-        {isDestaque && (
-          <div className="absolute bottom-3 left-3 z-20 bg-gradient-to-r from-gold to-gold/80 text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 shadow-lg">
+        {isDestaque && !isPremium && (
+          <div className="absolute top-3 left-3 z-20 bg-gold text-primary text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md">
             <Sparkles className="h-3 w-3" />
             Destaque
           </div>
         )}
 
-        {/* Top badges */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          <Badge className={cn("px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border shadow-sm", typeConfig[type].bg)}>
-            {type === "ingresso" && <Ticket className="h-3 w-3 mr-1" />}
-            {typeConfig[type].label}
-          </Badge>
-          <Badge className={cn("px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border shadow-sm", tierInfo.bg, tierInfo.text, tierInfo.border)}>
-            {tierInfo.label}
-          </Badge>
-        </div>
-
-        {/* Rating */}
-        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-md shadow-lg border border-border/20">
-          <Star className="h-3 w-3 fill-accent text-accent" />
-          <span className="text-xs font-bold text-foreground">{rating}</span>
-        </div>
-
-        {/* Favorite + quantity */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-2">
+        {/* Type pill - bottom left */}
+        <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5">
+          <span className="bg-card/90 backdrop-blur-sm text-foreground text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
+            {type === "ingresso" && <Ticket className="h-3 w-3 inline mr-1 -mt-0.5" />}
+            {typeLabels[type]}
+          </span>
           {type === "ingresso" && quantity && (
-            <div className="px-2.5 py-1 rounded-full bg-card/90 backdrop-blur-md text-[10px] font-bold text-foreground border border-border/20">
-              {quantity} disponíveis
-            </div>
+            <span className="bg-accent/90 text-accent-foreground text-[10px] font-bold px-2 py-1 rounded-full shadow-sm">
+              {quantity} disp.
+            </span>
           )}
-          <button
-            onClick={(e) => { e.preventDefault(); setLiked(!liked); }}
-            className="w-8 h-8 rounded-full bg-card/90 backdrop-blur-md flex items-center justify-center shadow-lg border border-border/20 hover:scale-110 transition-transform"
-          >
-            <Heart className={cn("h-3.5 w-3.5 transition-colors", liked ? "fill-destructive text-destructive" : "text-muted-foreground")} />
-          </button>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="p-5">
-        <h3 className="font-display text-base font-bold text-foreground mb-0.5 group-hover:text-accent transition-colors duration-300 line-clamp-1">
-          {title}
-        </h3>
-        <p className="text-sm font-medium text-muted-foreground/80 mb-1">{resort}</p>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4">
-          <MapPin className="h-3 w-3 text-accent/70" />
-          <span>{location}</span>
+      {/* Content - Airbnb style: clean, minimal */}
+      <div className="space-y-1">
+        {/* Row 1: Resort + Rating */}
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-[15px] text-foreground leading-tight line-clamp-1 flex-1 mr-2">
+            {resort}
+          </h3>
+          <div className="flex items-center gap-1 shrink-0">
+            <Star className="h-3.5 w-3.5 fill-foreground text-foreground" />
+            <span className="text-sm font-medium text-foreground">{rating}</span>
+          </div>
         </div>
 
-        {/* Amenities */}
-        {type !== "ingresso" ? (
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
-                <BedDouble className="h-3 w-3 text-foreground" />
-              </div>
-              <span>{bedrooms} quartos</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
-                <Users className="h-3 w-3 text-foreground" />
-              </div>
-              <span>{guests} hósp.</span>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-4 mb-4">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-6 h-6 rounded-md bg-accent/10 flex items-center justify-center">
-                <Ticket className="h-3 w-3 text-accent" />
-              </div>
-              <span>Acesso</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-6 h-6 rounded-md bg-secondary flex items-center justify-center">
-                <Users className="h-3 w-3 text-foreground" />
-              </div>
-              <span>{guests} pessoas</span>
-            </div>
+        {/* Row 2: Unit name */}
+        <p className="text-sm text-muted-foreground line-clamp-1">{title}</p>
+
+        {/* Row 3: Location */}
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          <MapPin className="h-3 w-3 shrink-0" />
+          <span className="line-clamp-1">{location}</span>
+        </div>
+
+        {/* Row 4: Details */}
+        {type !== "ingresso" && (
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <BedDouble className="h-3.5 w-3.5" />
+              {bedrooms} quartos
+            </span>
+            <span className="flex items-center gap-1">
+              <Users className="h-3.5 w-3.5" />
+              {guests} hósp.
+            </span>
+            <span className={cn(
+              "text-[11px] font-medium px-1.5 py-0.5 rounded",
+              tier === "diamante" ? "bg-accent/10 text-accent" :
+              tier === "ouro" ? "bg-gold/10 text-gold" :
+              "bg-muted text-muted-foreground"
+            )}>
+              {tierLabels[tier]}
+            </span>
           </div>
         )}
 
-        {/* Footer */}
-        <div className="flex items-end justify-between pt-4 border-t border-border/50">
-          <div>
-            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
-              {type === "aluguel" ? "por semana" : type === "ingresso" ? "por acesso" : "cota integral"}
-            </p>
-            <p className="text-xl font-bold text-foreground mt-0.5">{price}</p>
-          </div>
-          <Button variant="gold" size="sm" className="group/btn gap-1.5 px-4 shadow-md text-xs">
-            <span>{type === "ingresso" ? "Comprar" : "Reservar"}</span>
-            <ArrowRight className="h-3 w-3 group-hover/btn:translate-x-0.5 transition-transform" />
-          </Button>
-        </div>
+        {/* Row 5: Price */}
+        <p className="pt-1">
+          <span className="font-bold text-[15px] text-foreground">{price}</span>
+          <span className="text-sm text-muted-foreground">{priceLabels[type]}</span>
+        </p>
       </div>
     </motion.div>
   );
