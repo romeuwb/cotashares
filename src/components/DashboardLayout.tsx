@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Building2, MessageSquare, Wallet, FileText, ShieldCheck, BarChart3,
-  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, PanelLeftClose, PanelLeftOpen, Users, ChevronDown
+  Menu, X, LogOut, User, Home, Settings, ArrowLeftRight, PanelLeftClose, PanelLeftOpen, Users, ChevronDown,
+  ShoppingBag, ClipboardList, Ticket
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NotificationBell from "@/components/NotificationBell";
@@ -31,7 +32,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "Explorar", href: "/marketplace", icon: Home },
     { label: "Minhas Cotas", href: "/dashboard/cotas", icon: Building2, show: isOwner || isAdmin },
+    { label: "Minhas Reservas", href: "/dashboard/reservas", icon: Ticket },
     { label: "Propostas", href: "/dashboard/propostas", icon: MessageSquare },
+    { label: "Transações", href: "/dashboard/transacoes", icon: ShoppingBag },
     { label: "Carteira", href: "/dashboard/carteira", icon: Wallet },
     { label: "Meus Contratos", href: "/dashboard/contratos", icon: FileText },
     { label: "Documentos", href: "/dashboard/documentos", icon: FileText, show: isOwner || isAdmin },

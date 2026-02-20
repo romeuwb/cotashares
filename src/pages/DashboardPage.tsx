@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, MessageSquare, Wallet, TrendingUp, ArrowRight, Plus, Ticket, Hotel } from "lucide-react";
+import { Building2, MessageSquare, Wallet, TrendingUp, ArrowRight, Plus, Ticket, Hotel, ShoppingBag, Search } from "lucide-react";
 import { motion } from "framer-motion";
 import DashboardLayout from "@/components/DashboardLayout";
 import { cn } from "@/lib/utils";
@@ -15,38 +15,56 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const isOwner = hasRole("owner");
   const isAdmin = hasRole("admin");
-  const [stats, setStats] = useState({ cotas: 0, propostas: 0, saldo: "0,00", negocios: 0 });
+  const [stats, setStats] = useState({ cotas: 0, propostas: 0, saldo: "0,00", negocios: 0, reservas: 0 });
 
   useEffect(() => {
     if (!user) return;
     const fetchStats = async () => {
-      const [cotasRes, proposalsRes, walletRes] = await Promise.all([
+      const [cotasRes, proposalsRes, walletRes, reservasRes] = await Promise.all([
         supabase.from("cotas").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("is_active", true),
         supabase.from("proposals").select("id", { count: "exact", head: true }).or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`).eq("status", "pendente"),
         supabase.from("wallets").select("available_balance").eq("user_id", user.id).single(),
+        supabase.from("transactions").select("id", { count: "exact", head: true }).eq("buyer_id", user.id).in("status", ["pago_retido", "em_uso"]),
       ]);
       setStats({
         cotas: cotasRes.count || 0,
         propostas: proposalsRes.count || 0,
         saldo: walletRes.data ? Number(walletRes.data.available_balance).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "0,00",
         negocios: 0,
+        reservas: reservasRes.count || 0,
       });
     };
     fetchStats();
   }, [user]);
 
-  const statCards = [
+  const ownerStatCards = [
     { label: "Cotas Ativas", value: String(stats.cotas), icon: Building2, color: "text-accent", bg: "bg-accent/10" },
     { label: "Propostas Pendentes", value: String(stats.propostas), icon: MessageSquare, color: "text-accent", bg: "bg-accent/10" },
     { label: "Saldo Disponível", value: `R$ ${stats.saldo}`, icon: Wallet, color: "text-accent", bg: "bg-accent/10" },
     { label: "Negociações", value: String(stats.negocios), icon: TrendingUp, color: "text-accent", bg: "bg-accent/10" },
   ];
 
-  const quickActions = [
+  const buyerStatCards = [
+    { label: "Reservas Ativas", value: String(stats.reservas), icon: Ticket, color: "text-accent", bg: "bg-accent/10" },
+    { label: "Propostas Enviadas", value: String(stats.propostas), icon: MessageSquare, color: "text-accent", bg: "bg-accent/10" },
+    { label: "Saldo Disponível", value: `R$ ${stats.saldo}`, icon: Wallet, color: "text-accent", bg: "bg-accent/10" },
+  ];
+
+  const statCards = isOwner || isAdmin ? ownerStatCards : buyerStatCards;
+
+  const ownerActions = [
     { label: "Nova Cota", icon: Plus, href: "/dashboard/cotas", variant: "gold" as const },
     { label: "Marketplace", icon: TrendingUp, href: "/marketplace", variant: "outline" as const },
     { label: "Propostas", icon: MessageSquare, href: "/dashboard/propostas", variant: "outline" as const },
   ];
+
+  const buyerActions = [
+    { label: "Explorar Marketplace", icon: Search, href: "/marketplace", variant: "gold" as const },
+    { label: "Minhas Reservas", icon: Ticket, href: "/dashboard/reservas", variant: "outline" as const },
+    { label: "Propostas", icon: MessageSquare, href: "/dashboard/propostas", variant: "outline" as const },
+  ];
+
+  const quickActions = isOwner || isAdmin ? ownerActions : buyerActions;
 
   return (
     <DashboardLayout>
@@ -57,7 +75,7 @@ const DashboardPage = () => {
             Olá, {user?.user_metadata?.full_name?.split(" ")[0] || "Usuário"} 👋
           </h1>
           <p className="text-muted-foreground mt-1">
-            {isAdmin ? "Painel Administrativo — visão geral do sistema" : isOwner ? "Gerencie suas cotas, propostas e finanças" : "Encontre as melhores oportunidades de multipropriedade"}
+            {isAdmin ? "Painel Administrativo — visão geral do sistema" : isOwner ? "Gerencie suas cotas, propostas e finanças" : "Encontre as melhores oportunidades e acompanhe suas reservas"}
           </p>
         </motion.div>
 
