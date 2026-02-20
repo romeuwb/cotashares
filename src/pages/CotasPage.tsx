@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -10,10 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2 } from "lucide-react";
+import { Plus, Building2, Megaphone } from "lucide-react";
 import { toast } from "sonner";
 
 const CotasPage = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [cotas, setCotas] = useState<any[]>([]);
   const [resorts, setResorts] = useState<any[]>([]);
@@ -82,13 +84,18 @@ const CotasPage = () => {
             <h1 className="text-2xl font-display font-bold text-foreground">Minhas Cotas</h1>
             <p className="text-muted-foreground">Gerencie suas cotas de multipropriedade</p>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="gold">
-                <Plus className="mr-2 h-4 w-4" />
-                Nova Cota
-              </Button>
-            </DialogTrigger>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => navigate("/dashboard/novo-anuncio")}>
+              <Megaphone className="mr-2 h-4 w-4" />
+              Novo Anúncio
+            </Button>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="gold">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nova Cota
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle className="font-display">Cadastrar Nova Cota</DialogTitle>
@@ -140,6 +147,7 @@ const CotasPage = () => {
               </form>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         {cotas.length === 0 ? (
