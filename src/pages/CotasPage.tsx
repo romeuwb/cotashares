@@ -15,11 +15,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap, Video, ExternalLink } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Building2, Megaphone, MapPin, Search, X, Pencil, Trash2, MoreVertical, ImagePlus, Ticket, Hotel, ArrowRight, Users, BedDouble, Zap, Video, ExternalLink, Youtube, Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import CotaImageManager from "@/components/CotaImageManager";
 import { cn } from "@/lib/utils";
+import { parseYouTubeUrl, isYouTubeUrl } from "@/lib/youtubeUtils";
 
 const ESTADOS_BR = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA",
@@ -242,7 +244,18 @@ const CotasPage = () => {
 
   const handleSaveTourUrl = async () => {
     if (!selectedCota) return;
-    const { error } = await supabase.from("cotas").update({ virtual_tour_url: tourUrl || null }).eq("id", selectedCota.id);
+    const updateData: any = { virtual_tour_url: null, virtual_tour_photo_url: null, virtual_tour_type: null };
+    if (tourTab === "photo360" && tourPhotoUrl) {
+      updateData.virtual_tour_photo_url = tourPhotoUrl;
+      updateData.virtual_tour_type = "photo360";
+    } else if (tourTab === "youtube" && tourUrl) {
+      updateData.virtual_tour_url = tourUrl;
+      updateData.virtual_tour_type = "youtube";
+    } else if (tourTab === "link" && tourUrl) {
+      updateData.virtual_tour_url = tourUrl;
+      updateData.virtual_tour_type = "external";
+    }
+    const { error } = await supabase.from("cotas").update(updateData).eq("id", selectedCota.id);
     if (error) {
       toast.error("Erro ao salvar tour: " + error.message);
     } else {
@@ -264,6 +277,10 @@ const CotasPage = () => {
   });
   const [tourDialogOpen, setTourDialogOpen] = useState(false);
   const [tourUrl, setTourUrl] = useState("");
+  const [tourTab, setTourTab] = useState<"link" | "youtube" | "photo360">("link");
+  const [tourPhotoUrl, setTourPhotoUrl] = useState("");
+  const [uploadingTourPhoto, setUploadingTourPhoto] = useState(false);
+  const tourPhotoInputRef = useRef<HTMLInputElement>(null);
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,9 +407,16 @@ const CotasPage = () => {
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setTourUrl(cota.virtual_tour_url || ""); setTourDialogOpen(true); }}>
+                  <DropdownMenuItem onClick={() => {
+                    setSelectedCota(cota);
+                    setTourUrl(cota.virtual_tour_url || "");
+                    setTourPhotoUrl(cota.virtual_tour_photo_url || "");
+                    const t = cota.virtual_tour_type;
+                    setTourTab(t === "photo360" ? "photo360" : t === "youtube" ? "youtube" : "link");
+                    setTourDialogOpen(true);
+                  }}>
                     <Video className="mr-2 h-4 w-4" />
-                    {cota.virtual_tour_url ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
+                    {(cota.virtual_tour_url || cota.virtual_tour_photo_url) ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}`)}>
                     <Megaphone className="mr-2 h-4 w-4" />
@@ -465,7 +489,7 @@ const CotasPage = () => {
           )}
 
           {/* Virtual Tour badge */}
-          {cota.virtual_tour_url && (
+          {(cota.virtual_tour_url || cota.virtual_tour_photo_url) && (
             <div className="flex items-center gap-1.5 mt-2">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-accent bg-accent/10 border border-accent/20 px-2 py-0.5 rounded-full">
                 <Video className="h-3 w-3" />
@@ -1149,82 +1173,119 @@ const CotasPage = () => {
 
       {/* Dialog para adicionar/editar tour virtual */}
       <Dialog open={tourDialogOpen} onOpenChange={setTourDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
               <Video className="h-5 w-5 text-accent" />
               Tour Virtual — {selectedCota?.resorts?.name}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Cole o link do tour virtual. Suportamos links de <strong>Matterport</strong>, <strong>YouTube 360°</strong>, <strong>Google Tour Creator</strong>, Kuula, Roundme e qualquer URL de iframe externo.
-            </p>
-            <div className="space-y-2">
-              <Label>URL do Tour Virtual</Label>
-              <Input
-                value={tourUrl}
-                onChange={(e) => setTourUrl(e.target.value)}
-                placeholder="https://my.matterport.com/show/?m=..."
-                type="url"
-              />
-            </div>
-            {tourUrl && (
-              <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
-                <iframe
-                  src={tourUrl}
-                  className="w-full h-full"
-                  allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
-                  allowFullScreen
-                  title="Pré-visualização do Tour Virtual"
-                />
+
+          <Tabs value={tourTab} onValueChange={(v) => setTourTab(v as any)} className="mt-2">
+            <TabsList className="w-full grid grid-cols-3">
+              <TabsTrigger value="link" className="flex items-center gap-1.5 text-xs">
+                <ExternalLink className="h-3.5 w-3.5" />
+                Link Externo
+              </TabsTrigger>
+              <TabsTrigger value="youtube" className="flex items-center gap-1.5 text-xs">
+                <Youtube className="h-3.5 w-3.5" />
+                YouTube
+              </TabsTrigger>
+              <TabsTrigger value="photo360" className="flex items-center gap-1.5 text-xs">
+                <Camera className="h-3.5 w-3.5" />
+                Foto 360°
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="link" className="space-y-3 mt-4">
+              <p className="text-sm text-muted-foreground">Cole o link de um tour profissional: <strong>Matterport</strong>, Google Tour Creator, Kuula, Roundme, etc.</p>
+              <div className="space-y-2">
+                <Label>URL do Tour</Label>
+                <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://my.matterport.com/show/?m=..." type="url" />
               </div>
-            )}
-            {tourUrl && (
-              <a href={tourUrl} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-accent hover:underline">
-                <ExternalLink className="h-3 w-3" />
-                Abrir link em nova aba
-              </a>
-            )}
-            <div className="flex gap-2 pt-2">
               {tourUrl && (
-                <Button variant="outline" className="flex-1 text-destructive border-destructive/30 hover:bg-destructive/5"
-                  onClick={() => setTourUrl("")}>
-                  Remover Tour
-                </Button>
+                <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
+                  <iframe src={tourUrl} className="w-full h-full" allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen" allowFullScreen title="Prévia" />
+                </div>
               )}
-              <Button variant="gold" className="flex-1" onClick={handleSaveTourUrl}>
-                {tourUrl ? "Salvar Tour" : "Salvar (sem tour)"}
+            </TabsContent>
+
+            <TabsContent value="youtube" className="space-y-3 mt-4">
+              <p className="text-sm text-muted-foreground">Cole o link de um vídeo do <strong>YouTube</strong> — funciona com vídeos normais, 360° e Shorts. Grave direto pelo smartphone!</p>
+              <div className="space-y-2">
+                <Label>Link do YouTube</Label>
+                <Input value={tourUrl} onChange={(e) => setTourUrl(e.target.value)} placeholder="https://youtu.be/... ou youtube.com/watch?v=..." type="url" />
+              </div>
+              {tourUrl && (() => {
+                const embedUrl = parseYouTubeUrl(tourUrl);
+                if (!embedUrl) return <p className="text-xs text-destructive">Link do YouTube inválido.</p>;
+                return (
+                  <div className="rounded-lg border border-border overflow-hidden aspect-video bg-muted">
+                    <iframe src={embedUrl} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen title="Prévia YouTube" />
+                  </div>
+                );
+              })()}
+              <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
+                <span className="text-base leading-none">📱</span>
+                <span>No celular: YouTube → Compartilhar → copie o link → cole aqui.</span>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="photo360" className="space-y-3 mt-4">
+              <p className="text-sm text-muted-foreground">Envie uma foto panorâmica ou 360° tirada com câmera esférica ou o modo <strong>Panorâmica</strong> do smartphone.</p>
+              <input ref={tourPhotoInputRef} type="file" accept="image/*" className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file || !selectedCota) return;
+                  if (!file.type.startsWith("image/")) { toast.error("Selecione uma imagem válida"); return; }
+                  if (file.size > 20 * 1024 * 1024) { toast.error("A foto não pode exceder 20MB"); return; }
+                  setUploadingTourPhoto(true);
+                  const ext = file.name.split(".").pop();
+                  const fileName = `${selectedCota.id}/tour360-${Date.now()}.${ext}`;
+                  const { error: uploadErr } = await supabase.storage.from("cota-images").upload(fileName, file, { upsert: true });
+                  if (uploadErr) {
+                    toast.error("Erro ao enviar foto: " + uploadErr.message);
+                  } else {
+                    const { data: urlData } = supabase.storage.from("cota-images").getPublicUrl(fileName);
+                    setTourPhotoUrl(urlData.publicUrl);
+                    toast.success("Foto 360° carregada!");
+                  }
+                  setUploadingTourPhoto(false);
+                  if (tourPhotoInputRef.current) tourPhotoInputRef.current.value = "";
+                }}
+              />
+              <Button type="button" variant="outline" className="w-full gap-2"
+                onClick={() => tourPhotoInputRef.current?.click()} disabled={uploadingTourPhoto}>
+                {uploadingTourPhoto ? <><Loader2 className="h-4 w-4 animate-spin" />Enviando...</> : <><Camera className="h-4 w-4" />Selecionar foto do dispositivo</>}
               </Button>
-            </div>
+              {tourPhotoUrl && (
+                <div className="rounded-lg overflow-hidden border border-border aspect-video bg-muted relative">
+                  <img src={tourPhotoUrl} alt="Foto 360°" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-foreground/40">
+                    <span className="text-background text-xs font-semibold bg-foreground/60 px-3 py-1.5 rounded-full">Viewer 360° ativo no anúncio</span>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
+                <span className="text-base leading-none">📷</span>
+                <span>Use câmera 360° (Insta360, Ricoh Theta) ou ative o modo <strong>Panorâmica</strong> no iPhone/Android.</span>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          <div className="flex gap-2 pt-2 border-t border-border mt-2">
+            {(tourUrl || tourPhotoUrl) && (
+              <Button variant="outline" className="flex-1 text-destructive border-destructive/30 hover:bg-destructive/5"
+                onClick={() => { setTourUrl(""); setTourPhotoUrl(""); }}>
+                Remover Tour
+              </Button>
+            )}
+            <Button variant="gold" className="flex-1" onClick={handleSaveTourUrl}>Salvar Tour</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog para gerenciar fotos */}
-      <Dialog open={imagesDialogOpen} onOpenChange={setImagesDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-display flex items-center gap-2">
-              <ImagePlus className="h-5 w-5 text-accent" />
-              Fotos — {selectedCota?.resorts?.name} ({selectedCota?.cota_type === 'ingresso' ? selectedCota?.unit_number : `Unidade ${selectedCota?.unit_number}`})
-            </DialogTitle>
-          </DialogHeader>
-          {selectedCota && (
-            <CotaImageManager
-              cotaId={selectedCota.id}
-              ownerId={selectedCota.owner_id}
-              currentUserId={user?.id || ""}
-            />
-          )}
-          <p className="text-[11px] text-muted-foreground">
-            Dica: Adicione fotos da unidade, áreas comuns, piscinas e atrações. A primeira imagem será a capa do anúncio.
-          </p>
-        </DialogContent>
-      </Dialog>
 
-      {/* Success dialog — prompt to create listing */}
       <Dialog open={!!successCota} onOpenChange={() => setSuccessCota(null)}>
         <DialogContent className="max-w-sm text-center">
           <div className="py-4 space-y-4">
