@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, Megaphone, MapPin } from "lucide-react";
+import { Plus, Building2, Megaphone, MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const ESTADOS_BR = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA",
@@ -27,6 +28,9 @@ const CotasPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [resortDialogOpen, setResortDialogOpen] = useState(false);
   const [creatingResort, setCreatingResort] = useState(false);
+  const [resortSearch, setResortSearch] = useState("");
+  const [resortDropdownOpen, setResortDropdownOpen] = useState(false);
+  const resortSearchRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState({
     resort_id: "",
     unit_number: "",
@@ -55,6 +59,30 @@ const CotasPage = () => {
   useEffect(() => {
     fetchData();
   }, [user]);
+
+  const filteredResorts = useMemo(() => {
+    if (!resortSearch.trim()) return resorts;
+    const q = resortSearch.toLowerCase();
+    return resorts.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.location.toLowerCase().includes(q) ||
+        r.state.toLowerCase().includes(q)
+    );
+  }, [resorts, resortSearch]);
+
+  const selectedResort = resorts.find((r) => r.id === form.resort_id);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (resortSearchRef.current && !resortSearchRef.current.contains(e.target as Node)) {
+        setResortDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const handleCreateResort = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,30 +182,105 @@ const CotasPage = () => {
                 <form onSubmit={handleCreate} className="space-y-4">
                   <div className="space-y-2">
                     <Label>Resort</Label>
-                    <div className="flex gap-2">
-                      <div className="flex-1">
-                        <Select value={form.resort_id} onValueChange={(v) => setForm({ ...form, resort_id: v })}>
-                          <SelectTrigger><SelectValue placeholder="Selecione o resort" /></SelectTrigger>
-                          <SelectContent>
-                            {resorts.map((r) => (
-                              <SelectItem key={r.id} value={r.id}>{r.name} - {r.location}, {r.state}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={() => setResortDialogOpen(true)}
-                        title="Cadastrar novo resort"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
+                    <div ref={resortSearchRef} className="relative">
+                      {selectedResort ? (
+                        <div className="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-background">
+                          <MapPin className="h-4 w-4 text-accent shrink-0" />
+                          <span className="text-sm flex-1 truncate">
+                            {selectedResort.name} - {selectedResort.location}, {selectedResort.state}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm({ ...form, resort_id: "" });
+                              setResortSearch("");
+                              setResortDropdownOpen(true);
+                            }}
+                            className="text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            value={resortSearch}
+                            onChange={(e) => {
+                              setResortSearch(e.target.value);
+                              setResortDropdownOpen(true);
+                            }}
+                            onFocus={() => setResortDropdownOpen(true)}
+                            placeholder="Buscar resort por nome, cidade ou estado..."
+                            className="pl-9"
+                          />
+                        </div>
+                      )}
+
+                      {resortDropdownOpen && !selectedResort && (
+                        <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-md shadow-lg max-h-52 overflow-y-auto">
+                          {filteredResorts.length > 0 ? (
+                            filteredResorts.map((r) => (
+                              <button
+                                key={r.id}
+                                type="button"
+                                onClick={() => {
+                                  setForm({ ...form, resort_id: r.id });
+                                  setResortSearch("");
+                                  setResortDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition-colors flex items-center gap-2"
+                              >
+                                <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <span>
+                                  <span className="font-medium">{r.name}</span>
+                                  <span className="text-muted-foreground"> — {r.location}, {r.state}</span>
+                                </span>
+                              </button>
+                            ))
+                          ) : (
+                            <div className="p-3 text-center space-y-2">
+                              <p className="text-sm text-muted-foreground">
+                                Nenhum resort encontrado{resortSearch ? ` para "${resortSearch}"` : ""}.
+                              </p>
+                              <Button
+                                type="button"
+                                variant="gold"
+                                size="sm"
+                                onClick={() => {
+                                  setResortForm((prev) => ({ ...prev, name: resortSearch }));
+                                  setResortDialogOpen(true);
+                                  setResortDropdownOpen(false);
+                                }}
+                                className="w-full"
+                              >
+                                <Plus className="mr-2 h-4 w-4" />
+                                Cadastrar "{resortSearch || "Novo Resort"}"
+                              </Button>
+                            </div>
+                          )}
+
+                          {filteredResorts.length > 0 && (
+                            <div className="border-t border-border p-2">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setResortForm((prev) => ({ ...prev, name: resortSearch }));
+                                  setResortDialogOpen(true);
+                                  setResortDropdownOpen(false);
+                                }}
+                                className="w-full text-xs text-muted-foreground"
+                              >
+                                <Plus className="mr-1 h-3 w-3" />
+                                Não encontrou? Cadastrar novo resort
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Não encontrou seu resort? Clique no <strong>+</strong> para cadastrar.
-                    </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
