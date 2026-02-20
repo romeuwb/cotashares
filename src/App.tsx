@@ -18,11 +18,13 @@ import DocumentosPage from "./pages/DocumentosPage";
 import AdminModeracaoPage from "./pages/AdminModeracaoPage";
 import AdminFinanceiroPage from "./pages/AdminFinanceiroPage";
 import AdminMetricasPage from "./pages/AdminMetricasPage";
-import AdminGatewayPage from "./pages/AdminGatewayPage";
+import AdminConfigPage from "./pages/AdminConfigPage";
+import AdminClientesPage from "./pages/AdminClientesPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import NovoAnuncioPage from "./pages/NovoAnuncioPage";
 import CompletarPerfilPage from "./pages/CompletarPerfilPage";
 import AnuncioDetalhePage from "./pages/AnuncioDetalhePage";
+import MeuPerfilPage from "./pages/MeuPerfilPage";
 
 const queryClient = new QueryClient();
 
@@ -45,10 +47,13 @@ const App = () => (
             <Route path="/dashboard/carteira" element={<ProtectedRoute><CarteiraPage /></ProtectedRoute>} />
             <Route path="/dashboard/contratos" element={<ProtectedRoute><ContratosPage /></ProtectedRoute>} />
             <Route path="/dashboard/documentos" element={<ProtectedRoute><DocumentosPage /></ProtectedRoute>} />
+            <Route path="/dashboard/perfil" element={<ProtectedRoute><MeuPerfilPage /></ProtectedRoute>} />
             <Route path="/admin/moderacao" element={<ProtectedRoute requiredRole="admin"><AdminModeracaoPage /></ProtectedRoute>} />
+            <Route path="/admin/clientes" element={<ProtectedRoute requiredRole="admin"><AdminClientesPage /></ProtectedRoute>} />
             <Route path="/admin/financeiro" element={<ProtectedRoute requiredRole="admin"><AdminFinanceiroPage /></ProtectedRoute>} />
             <Route path="/admin/metricas" element={<ProtectedRoute requiredRole="admin"><AdminMetricasPage /></ProtectedRoute>} />
-            <Route path="/admin/gateway" element={<ProtectedRoute requiredRole="admin"><AdminGatewayPage /></ProtectedRoute>} />
+            <Route path="/admin/configuracoes" element={<ProtectedRoute requiredRole="admin"><AdminConfigPage /></ProtectedRoute>} />
+            <Route path="/admin/gateway" element={<ProtectedRoute requiredRole="admin"><AdminConfigPage /></ProtectedRoute>} />
             <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
             <Route path="/dashboard/novo-anuncio" element={<ProtectedRoute><NovoAnuncioPage /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
