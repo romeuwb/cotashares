@@ -156,6 +156,14 @@ const NovoAnuncioPage = () => {
     if (error) {
       toast.error(`Erro ao ${isEditMode ? "atualizar" : "criar"} anúncio: ` + error.message);
     } else {
+      // Sync quantity back to cota for ingressos
+      if (form.type === "ingresso" && form.quantity) {
+        const qty = parseInt(form.quantity);
+        await supabase.from("cotas").update({ 
+          monthly_access_limit: qty, 
+          available_quantity: qty 
+        }).eq("id", form.cota_id);
+      }
       toast.success(isEditMode ? "Anúncio atualizado com sucesso!" : "Anúncio criado com sucesso! Aguardando aprovação do administrador.");
       navigate("/dashboard/cotas");
     }
