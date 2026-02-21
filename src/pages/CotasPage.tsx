@@ -428,7 +428,13 @@ const CotasPage = () => {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => { setSelectedCota(cota); setTimeout(() => setImagesDialogOpen(true), 100); }}>
+                  <DropdownMenuItem
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      setSelectedCota(cota);
+                      setImagesDialogOpen(true);
+                    }}
+                  >
                     <ImagePlus className="mr-2 h-4 w-4" />
                     Gerenciar Fotos
                     {restrictions.maxPhotos !== -1 && (
@@ -437,13 +443,12 @@ const CotasPage = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={!restrictions.tourAllowed}
-                    onClick={() => {
-                      if (!restrictions.tourAllowed) return;
+                    onSelect={(e) => {
+                      if (!restrictions.tourAllowed) { e.preventDefault(); return; }
                       setSelectedCota(cota);
                       setTourUrl(cota.virtual_tour_url || "");
                       setTourPhotoUrl(cota.virtual_tour_photo_url || "");
                       const t = cota.virtual_tour_type;
-                      // default to first allowed tab
                       const firstAllowed = restrictions.tourTypes[0] || "link";
                       setTourTab(
                         t === "photo360" && restrictions.tourTypes.includes("photo360") ? "photo360"
@@ -459,9 +464,13 @@ const CotasPage = () => {
                       ? "Tour Virtual (plano Básico não inclui)"
                       : (cota.virtual_tour_url || cota.virtual_tour_photo_url) ? "Editar Tour Virtual" : "Adicionar Tour Virtual"}
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleEditCota(cota)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar Cota
+                  </DropdownMenuItem>
                   {listing ? (
                     <DropdownMenuItem onClick={() => navigate(`/dashboard/novo-anuncio?cota_id=${cota.id}&listing_id=${listing.id}`)}>
-                      <Pencil className="mr-2 h-4 w-4" />
+                      <Megaphone className="mr-2 h-4 w-4" />
                       Editar Anúncio
                     </DropdownMenuItem>
                   ) : (
@@ -470,10 +479,6 @@ const CotasPage = () => {
                       Criar Anúncio
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={() => handleEditCota(cota)}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editar
-                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => { setSelectedCota(cota); setDeleteDialogOpen(true); }}
                     className="text-destructive focus:text-destructive"
