@@ -114,7 +114,7 @@ const CotasPage = () => {
         
         if (cota.monthly_access_limit && cota.monthly_uses >= cota.monthly_access_limit && cota.is_active) {
           await supabase.from("cotas").update({ is_active: false }).eq("id", cota.id);
-          toast.info(`Cota "${cota.resorts?.name}" desativada — limite mensal atingido.`);
+          toast.info(`Cota "${cota.resorts?.name}" desativada — todos os acessos foram utilizados.`);
         }
       }
       fetchData();
@@ -211,7 +211,9 @@ const CotasPage = () => {
       max_guests: parseInt(form.max_guests),
       description: form.description,
       cota_type: selectedCotaType,
-      available_quantity: parseInt(form.available_quantity) || 1,
+      available_quantity: selectedCotaType === "ingresso" 
+        ? parseInt(form.monthly_access_limit) || 1 
+        : parseInt(form.available_quantity) || 1,
     };
 
     if (selectedCotaType === "ingresso") {
@@ -311,7 +313,9 @@ const CotasPage = () => {
       max_guests: parseInt(editForm.max_guests),
       description: editForm.description || null,
       virtual_tour_url: editForm.virtual_tour_url || null,
-      available_quantity: parseInt(editForm.available_quantity) || 1,
+      available_quantity: selectedCota.cota_type === "ingresso"
+        ? parseInt(editForm.monthly_access_limit) || 1
+        : parseInt(editForm.available_quantity) || 1,
     };
     if (selectedCota.cota_type === "ingresso") {
       updateData.monthly_access_limit = parseInt(editForm.monthly_access_limit) || 2;
@@ -533,7 +537,7 @@ const CotasPage = () => {
               </div>
               {cota.monthly_uses >= (cota.monthly_access_limit || Infinity) && (
                 <p className="text-[11px] text-destructive font-medium">
-                  ⚠ Limite mensal atingido — reativa automaticamente no próximo mês
+                  ⚠ Todos os acessos foram utilizados
                 </p>
               )}
             </div>
@@ -1017,7 +1021,7 @@ const CotasPage = () => {
 
                       <div className="flex items-start gap-2 text-[11px] text-muted-foreground bg-secondary/50 rounded-lg p-3">
                         <span className="text-base leading-none">💡</span>
-                        <span>Quando todos os acessos do mês forem utilizados, a cota será <strong>desativada automaticamente</strong> até o próximo mês ou até você reativá-la manualmente.</span>
+                        <span>Quando todos os acessos forem utilizados, a cota será <strong>desativada automaticamente</strong>. Você pode reativá-la manualmente ou ajustar a quantidade.</span>
                       </div>
                     </div>
                   )}
@@ -1280,7 +1284,7 @@ const CotasPage = () => {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground text-center leading-relaxed">
-                    Cada comprador terá direito a <strong className="text-foreground">{editForm.monthly_access_limit || '—'} {parseInt(editForm.monthly_access_limit) === 1 ? 'acesso' : 'acessos'}</strong> por mês, 
+                    Cada comprador terá direito a <strong className="text-foreground">{editForm.monthly_access_limit || '—'} {parseInt(editForm.monthly_access_limit) === 1 ? 'acesso único' : 'acessos únicos'}</strong>, 
                     para até <strong className="text-foreground">{editForm.max_guests || '—'} {parseInt(editForm.max_guests) === 1 ? 'pessoa' : 'pessoas'}</strong> por entrada.
                   </p>
                 </div>
