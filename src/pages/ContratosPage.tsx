@@ -52,6 +52,7 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
   const today = new Date().toLocaleDateString("pt-BR", {
     day: "2-digit", month: "long", year: "numeric",
   });
+  const sellerCity = sellerProfile?.address_city || "Local não informado";
 
   const fmt = (v: number) =>
     Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -197,7 +198,7 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
       <li><strong>Cláusula 4ª — Obrigações do Proprietário:</strong> Garantir o acesso à unidade nas datas acordadas, informar eventuais restrições com antecedência mínima de 72 horas e manter a unidade nas condições descritas no anúncio da plataforma.</li>
       <li><strong>Cláusula 5ª — Obrigações do Locatário:</strong> Realizar o pagamento integral antes do período de uso, zelar pelo patrimônio durante a estadia, respeitar os regulamentos internos do resort e comunicar qualquer problema em até 24h do check-in.</li>
       <li><strong>Cláusula 6ª — Cancelamento:</strong> O cancelamento pelo locatário em até 48h antes do check-in implica devolução de 50% do valor pago. Após esse prazo, não haverá reembolso, salvo acordo mútuo entre as partes e anuência da plataforma.</li>
-      <li><strong>Cláusula 7ª — Mediação e Foro:</strong> Eventuais disputas serão mediadas pela plataforma CotaShare, que atuará como intermediária neutra. Persistindo o conflito, as partes elegem o Foro da Comarca de São Paulo — SP como competente, com renúncia a qualquer outro.</li>
+      <li><strong>Cláusula 7ª — Mediação e Foro:</strong> Eventuais disputas serão mediadas pela plataforma CotaShare, que atuará como intermediária neutra. Persistindo o conflito, as partes elegem o Foro da Comarca de ${sellerCity} como competente, com renúncia a qualquer outro.</li>
       <li><strong>Cláusula 8ª — Vigência:</strong> Este contrato produz efeitos a partir da data de emissão e permanece válido até o encerramento da transação registrada na plataforma, observado o prazo legal de prescrição.</li>
     </ol>
   </div>
@@ -220,7 +221,7 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): str
   </div>
 
   <div class="footer">
-    Contrato gerado eletronicamente pela plataforma CotaShare &nbsp;|&nbsp; ${today}
+    Contrato gerado eletronicamente pela plataforma CotaShare &nbsp;|&nbsp; ${sellerCity}, ${today}
     <br/>Protocolo: #${txn.id.slice(0, 8).toUpperCase()} &nbsp;|&nbsp; Validade legal conforme Lei nº 14.063/2020 e Lei nº 13.777/2018.
   </div>
 </body>
@@ -241,7 +242,8 @@ function buildOficioHTML(txn: any, buyerProfile: any, sellerProfile: any): strin
   const today = new Date().toLocaleDateString("pt-BR", {
     day: "2-digit", month: "long", year: "numeric",
   });
-  const cityDate = `São Paulo, ${today}`;
+  const sellerCity = sellerProfile?.address_city || "Local não informado";
+  const cityDate = `${sellerCity}, ${today}`;
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -407,7 +409,7 @@ const ContratosPage = () => {
       if (ids.length > 0) {
         const { data: profileData } = await supabase
           .from("profiles")
-          .select("user_id, full_name, cpf, phone")
+          .select("user_id, full_name, cpf, phone, address_city")
           .in("user_id", ids);
         const map: Record<string, any> = {};
         (profileData || []).forEach((p) => { map[p.user_id] = p; });
