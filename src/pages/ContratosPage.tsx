@@ -585,8 +585,8 @@ const ContratosPage = () => {
       {/* Preview Modal */}
       {previewTxn && (
         <Dialog open onOpenChange={() => setPreviewTxn(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] p-0 overflow-hidden">
-            <DialogHeader className="px-6 pt-6 pb-2">
+          <DialogContent className="max-w-4xl h-[85vh] p-0 flex flex-col overflow-hidden">
+            <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
               <DialogTitle className="font-display">
                 {previewMode === "oficio"
                   ? `Ofício de Autorização — #${previewTxn.id.slice(0, 8).toUpperCase()}`
@@ -599,11 +599,10 @@ const ContratosPage = () => {
                   ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
                   : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
               }
-              className="w-full border-0"
-              style={{ height: "calc(90vh - 120px)", minHeight: "500px" }}
+              className="w-full border-0 flex-1 min-h-0"
               title="Preview do documento"
             />
-            <div className="flex justify-end gap-2 px-6 py-4 border-t border-border">
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
               <Button variant="outline" onClick={() => setPreviewTxn(null)}>Fechar</Button>
               <Button
                 variant="gold"
