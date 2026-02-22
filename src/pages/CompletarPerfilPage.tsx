@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ const formatCEP = (value: string) => {
 
 const CompletarPerfilPage = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
@@ -128,8 +130,7 @@ const CompletarPerfilPage = () => {
       setSubmitting(false);
     } else {
       toast.success("Perfil completo! Bem-vindo ao CotaShare.");
-      // Force full reload to refresh profile check
-      window.location.href = "/dashboard";
+      navigate("/dashboard", { replace: true });
     }
   };
 

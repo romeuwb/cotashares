@@ -13,7 +13,9 @@ const ProtectedRoute = ({ children, requiredRole, skipProfileCheck }: ProtectedR
   const { user, loading, hasRole } = useAuth();
   const { isComplete, loading: profileLoading } = useProfileComplete();
 
-  if (loading || profileLoading) {
+  const isLoading = skipProfileCheck ? loading : (loading || profileLoading);
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin" />
