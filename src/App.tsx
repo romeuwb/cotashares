@@ -27,6 +27,7 @@ import NovoAnuncioPage from "./pages/NovoAnuncioPage";
 import CompletarPerfilPage from "./pages/CompletarPerfilPage";
 import AnuncioDetalhePage from "./pages/AnuncioDetalhePage";
 import MeuPerfilPage from "./pages/MeuPerfilPage";
+import EmailConfirmadoPage from "./pages/EmailConfirmadoPage";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/anuncio/:id" element={<AnuncioDetalhePage />} />
+            <Route path="/email-confirmado" element={<EmailConfirmadoPage />} />
             <Route path="/completar-perfil" element={<ProtectedRoute skipProfileCheck><CompletarPerfilPage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/cotas" element={<ProtectedRoute><CotasPage /></ProtectedRoute>} />
