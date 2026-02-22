@@ -5,10 +5,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, MessageSquare, Wallet, TrendingUp, ArrowRight, Plus, Ticket, Hotel, ShoppingBag, Search } from "lucide-react";
+import { Building2, MessageSquare, Wallet, TrendingUp, ArrowRight, Plus, Ticket, Hotel, ShoppingBag, Search, Store } from "lucide-react";
 import { motion } from "framer-motion";
 import DashboardLayout from "@/components/DashboardLayout";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const DashboardPage = () => {
   const { user, hasRole } = useAuth();
@@ -16,6 +17,22 @@ const DashboardPage = () => {
   const isOwner = hasRole("owner");
   const isAdmin = hasRole("admin");
   const [stats, setStats] = useState({ cotas: 0, propostas: 0, saldo: "0,00", negocios: 0, reservas: 0 });
+  const [becomingOwner, setBecomingOwner] = useState(false);
+
+  const handleBecomeOwner = async () => {
+    if (!user) return;
+    setBecomingOwner(true);
+    const { error } = await supabase.from("user_roles").insert({ user_id: user.id, role: "owner" as any });
+    if (error) {
+      if (error.code === "23505") toast.info("Você já possui acesso de proprietário.");
+      else toast.error("Erro ao ativar acesso: " + error.message);
+      setBecomingOwner(false);
+    } else {
+      toast.success("Acesso de proprietário ativado! Recarregando...");
+      // Reload to refresh roles
+      setTimeout(() => window.location.reload(), 1000);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -114,6 +131,29 @@ const DashboardPage = () => {
             </motion.div>
           ))}
         </div>
+
+        {/* Become Owner CTA — buyers only */}
+        {!isOwner && !isAdmin && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}>
+            <Card className="border-accent/30 bg-accent/5">
+              <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-accent/15 flex items-center justify-center shrink-0">
+                  <Store className="h-6 w-6 text-accent" />
+                </div>
+                <div className="flex-1 text-center sm:text-left">
+                  <h3 className="font-display font-bold text-foreground text-lg">Quer vender ou alugar cotas?</h3>
+                  <p className="text-muted-foreground text-sm mt-1">
+                    Ative seu acesso de proprietário para cadastrar cotas e criar anúncios no marketplace.
+                  </p>
+                </div>
+                <Button variant="gold" onClick={handleBecomeOwner} disabled={becomingOwner} className="gap-2 whitespace-nowrap">
+                  <Building2 className="h-4 w-4" />
+                  {becomingOwner ? "Ativando..." : "Quero Vender"}
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Activity */}
         <Card className="border-border/50">
