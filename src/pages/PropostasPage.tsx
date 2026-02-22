@@ -5,10 +5,10 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Check, X, FileText, Loader2 } from "lucide-react";
+import { MessageSquare, Check, X, FileText, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-
+import ProposalChat from "@/components/ProposalChat";
 const PLATFORM_FEE_RATE = 0.15;
 
 const statusLabels: Record<string, string> = {
@@ -31,7 +31,7 @@ const PropostasPage = () => {
   const [proposals, setProposals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState<string | null>(null);
-
+  const [expandedChat, setExpandedChat] = useState<string | null>(null);
   useEffect(() => {
     if (!user) return;
     const fetchProposals = async () => {
@@ -47,12 +47,12 @@ const PropostasPage = () => {
         return;
       }
 
-      // Fetch buyer profiles separately (proposals.buyer_id → profiles.user_id)
-      const buyerIds = [...new Set(proposalsData.map((p) => p.buyer_id))];
+      // Fetch all participant profiles
+      const allUserIds = [...new Set(proposalsData.flatMap((p) => [p.buyer_id, p.seller_id]))];
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("user_id, full_name, cpf, phone")
-        .in("user_id", buyerIds);
+        .in("user_id", allUserIds);
 
       const profilesMap = Object.fromEntries(
         (profilesData || []).map((p) => [p.user_id, p])
@@ -61,6 +61,7 @@ const PropostasPage = () => {
       const enriched = proposalsData.map((p) => ({
         ...p,
         profiles: profilesMap[p.buyer_id] || null,
+        seller_profile: profilesMap[p.seller_id] || null,
       }));
 
       setProposals(enriched);
@@ -248,19 +249,45 @@ const PropostasPage = () => {
                           </>
                         )}
 
-                        {/* Show link to contract when accepted */}
+                        {/* Show link to contract + chat toggle when accepted */}
                         {p.status === "aceita" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => navigate("/dashboard/contratos")}
-                            className="gap-1 border-accent/40 text-accent hover:bg-accent/10"
-                          >
-                            <FileText className="h-4 w-4" /> Ver Contrato
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => navigate("/dashboard/contratos")}
+                              className="gap-1 border-accent/40 text-accent hover:bg-accent/10"
+                            >
+                              <FileText className="h-4 w-4" /> Ver Contrato
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setExpandedChat(expandedChat === p.id ? null : p.id)}
+                              className="gap-1"
+                            >
+                              <MessageSquare className="h-4 w-4" />
+                              Chat
+                              {expandedChat === p.id ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                            </Button>
+                          </>
                         )}
                       </div>
                     </div>
+
+                    {/* Chat panel for accepted proposals */}
+                    {p.status === "aceita" && expandedChat === p.id && (
+                      <div className="mt-4 pt-4 border-t border-border/50">
+                        <ProposalChat
+                          proposalId={p.id}
+                          otherUserName={
+                            isSeller
+                              ? p.profiles?.full_name || "Comprador"
+                              : p.seller_profile?.full_name || "Vendedor"
+                          }
+                        />
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );
