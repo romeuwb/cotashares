@@ -40,14 +40,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
           setRoles([]);
         }
-        if (event === "SIGNED_IN" && session?.user?.email_confirmed_at) {
-          // Check if this is a fresh email confirmation (user landed from verification link)
-          const confirmedAt = new Date(session.user.email_confirmed_at).getTime();
-          const now = Date.now();
-          if (now - confirmedAt < 60000) {
-            toast.success("E-mail confirmado com sucesso! Bem-vindo ao CotaShare.");
-          }
-        }
+        // Email confirmation is handled by /email-confirmado page
         setLoading(false);
       }
     );
@@ -66,8 +59,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signUp = async (email: string, password: string, fullName: string) => {
     const redirectUrl = import.meta.env.PROD 
-      ? "https://cotashares.lovable.app" 
-      : window.location.origin;
+      ? "https://cotashares.lovable.app/email-confirmado" 
+      : `${window.location.origin}/email-confirmado`;
     const { error } = await supabase.auth.signUp({
       email,
       password,
