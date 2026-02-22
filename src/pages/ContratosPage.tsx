@@ -594,11 +594,16 @@ const ContratosPage = () => {
               </DialogTitle>
             </DialogHeader>
             <div
-              className="text-sm"
+              className="text-sm contract-preview-wrapper"
+              style={{ maxWidth: "100%" }}
               dangerouslySetInnerHTML={{
-                __html: previewMode === "oficio"
+                __html: (previewMode === "oficio"
                   ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
-                  : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id]),
+                  : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
+                ).replace(
+                  /body\s*\{[^}]*\}/,
+                  (match) => match.replace(/padding:\s*[^;]+;/, "padding: 16px 8px;")
+                ),
               }}
             />
             <div className="flex justify-end gap-2 pt-4 border-t border-border">
