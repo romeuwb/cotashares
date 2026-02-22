@@ -549,7 +549,7 @@ const ContratosPage = () => {
                         className="gap-1.5"
                         onClick={() => openPrintWindow(buildContractHTML(txn, buyer, seller))}
                       >
-                        <Download className="h-4 w-4" /> Baixar Contrato PDF
+                        <Download className="h-4 w-4" /> Imprimir / Salvar PDF
                       </Button>
 
                       {/* Ofício — only visible to the seller (owner) */}
@@ -569,7 +569,7 @@ const ContratosPage = () => {
                             className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
                             onClick={() => openPrintWindow(buildOficioHTML(txn, buyer, seller))}
                           >
-                            <Download className="h-4 w-4" /> Gerar Ofício de Autorização
+                            <Download className="h-4 w-4" /> Imprimir Ofício
                           </Button>
                         </>
                       )}
@@ -615,7 +615,7 @@ const ContratosPage = () => {
                   )
                 }
               >
-                <Download className="h-4 w-4" /> Baixar PDF
+                <Download className="h-4 w-4" /> Imprimir / Salvar PDF
               </Button>
             </div>
           </DialogContent>
