@@ -36,7 +36,7 @@ const rentalPeriodLabels: Record<string, string> = {
 };
 
 // ── Contract HTML builder ──────────────────────────────────────────────────
-function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any, forPreview = false): string {
+function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any): string {
   const resort = txn.listings?.cotas?.resorts?.name || "—";
   const unit = txn.listings?.cotas?.unit_number || "—";
   const type = txn.listings?.type === "venda" ? "Cessão de Cota" : "Locação de Cota";
@@ -64,7 +64,7 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any, forP
   <title>Contrato de ${type} — CotaShare</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Georgia', serif; font-size: 12pt; color: #1a1a1a; background: #fff; padding: ${forPreview ? '0' : '60px 80px'}; line-height: 1.7; }
+    body { font-family: 'Georgia', serif; font-size: 12pt; color: #1a1a1a; background: #fff; padding: 60px 80px; line-height: 1.7; }
     .header { text-align: center; margin-bottom: 36px; border-bottom: 3px solid #b8860b; padding-bottom: 20px; }
     .logo { font-size: 26pt; font-weight: bold; letter-spacing: -0.5px; }
     .logo span { color: #b8860b; }
@@ -229,7 +229,7 @@ function buildContractHTML(txn: any, buyerProfile: any, sellerProfile: any, forP
 }
 
 // ── Authorization Letter (Ofício) HTML builder ────────────────────────────
-function buildOficioHTML(txn: any, buyerProfile: any, sellerProfile: any, forPreview = false): string {
+function buildOficioHTML(txn: any, buyerProfile: any, sellerProfile: any): string {
   const resort = txn.listings?.cotas?.resorts?.name || "—";
   const unit = txn.listings?.cotas?.unit_number || "—";
   const weekStart = txn.listings?.week_start
@@ -252,7 +252,7 @@ function buildOficioHTML(txn: any, buyerProfile: any, sellerProfile: any, forPre
   <title>Ofício de Autorização de Hospedagem — CotaShare</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Arial', sans-serif; font-size: 12pt; color: #1a1a1a; background: #fff; padding: ${forPreview ? '0' : '70px 90px'}; line-height: 1.8; }
+    body { font-family: 'Arial', sans-serif; font-size: 12pt; color: #1a1a1a; background: #fff; padding: 70px 90px; line-height: 1.8; }
     .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 40px; border-bottom: 2px solid #1a1a1a; padding-bottom: 16px; }
     .logo { font-size: 22pt; font-weight: bold; }
     .logo span { color: #b8860b; }
@@ -585,23 +585,25 @@ const ContratosPage = () => {
       {/* Preview Modal */}
       {previewTxn && (
         <Dialog open onOpenChange={() => setPreviewTxn(null)}>
-          <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
-            <DialogHeader>
+          <DialogContent className="max-w-4xl max-h-[90vh] p-0 overflow-hidden">
+            <DialogHeader className="px-6 pt-6 pb-2">
               <DialogTitle className="font-display">
                 {previewMode === "oficio"
                   ? `Ofício de Autorização — #${previewTxn.id.slice(0, 8).toUpperCase()}`
                   : `Contrato #${previewTxn.id.slice(0, 8).toUpperCase()}`}
               </DialogTitle>
             </DialogHeader>
-            <div
-              className="text-sm"
-              dangerouslySetInnerHTML={{
-                __html: previewMode === "oficio"
-                  ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id], true)
-                  : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id], true),
-              }}
+            <iframe
+              srcDoc={
+                previewMode === "oficio"
+                  ? buildOficioHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
+                  : buildContractHTML(previewTxn, profiles[previewTxn.buyer_id], profiles[previewTxn.seller_id])
+              }
+              className="w-full border-0"
+              style={{ height: "calc(90vh - 120px)", minHeight: "500px" }}
+              title="Preview do documento"
             />
-            <div className="flex justify-end gap-2 pt-4 border-t border-border">
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-border">
               <Button variant="outline" onClick={() => setPreviewTxn(null)}>Fechar</Button>
               <Button
                 variant="gold"
