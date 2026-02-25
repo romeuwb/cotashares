@@ -80,6 +80,7 @@ const FeaturedListings = () => {
             bedrooms: listing.cotas?.bedrooms || 1,
             rating: 4.5,
             quantity: listing.quantity,
+            rentalPeriod: listing.rental_period || "semana",
           };
         });
         setRealListings(mapped);
