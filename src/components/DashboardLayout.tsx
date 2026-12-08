@@ -159,12 +159,13 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
                 <div className={cn(
-                  "w-full aspect-square rounded-lg flex items-center justify-center text-xs cursor-default",
+                  "w-full h-10 md:h-auto md:aspect-square rounded-lg flex items-center justify-center gap-2 text-xs cursor-default",
                   viewMode === "admin"
                     ? "bg-sidebar-primary/20 text-sidebar-foreground"
                     : "bg-sidebar-accent text-sidebar-foreground"
                 )}>
-                  {viewMode === "admin" ? "⚙️" : "👤"}
+                  {viewMode === "admin" ? <Settings className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                  <span className="md:hidden">{viewMode === "admin" ? "Painel Admin" : "Painel do Usuário"}</span>
                 </div>
               </TooltipTrigger>
               <TooltipContent side="right" className="text-xs">
@@ -251,7 +252,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             <Menu className="h-5 w-5" />
           </Button>
 
-          <p className="min-w-0 flex-1 truncate truncate text-sm font-medium text-primary-foreground/90">{navItems.find(item => item.href === location.pathname)?.label || "Minha conta"}</p>
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-primary-foreground/90">{navItems.find(item => item.href === location.pathname)?.label || "Minha conta"}</p>
 
           <div className="flex items-center gap-3">
             <NotificationBell />
