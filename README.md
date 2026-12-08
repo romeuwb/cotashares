@@ -1,73 +1,68 @@
-# Welcome to your Lovable project
+# Property Share Hub
 
-## Project info
+"Crie um ecossistema completo de Marketplace P2P para multipropriedade imobiliária usando Love Cloud (banco de dados nativo). O sistema deve gerenciar Aluguel de Semanas e Venda de Cotas diretamente entre usuários, com 3 níveis de acesso distintos:
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+1. PERFIL DO PROPRIETÁRIO (Vendedor/Locador):
 
-## How can I edit this code?
+Dashboard de Ativos: Lista de cotas cadastradas com fotos, resort, número da unidade e tipo (diamante/ouro/prata).
 
-There are several ways of editing your application.
+Gestor de Disponibilidade: Calendário interativo para marcar quais semanas estão disponíveis para aluguel ou se a cota inteira está à venda.
 
-**Use Lovable**
+Central de Propostas: Inbox de chat integrado para receber ofertas de interessados, com botões de 'Aceitar', 'Recusar' ou 'Fazer Contra-proposta'.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+Carteira (Wallet): Visualização de saldo a receber (em custódia) e saldo disponível para saque, com histórico de transações e extrato de comissões (15% plataforma / 85% dono).
 
-Changes made via Lovable will be committed automatically to this repo.
+Upload de Documentos: Área para enviar escritura/contrato para validação pelo admin.
 
-**Use your preferred IDE**
+2. PERFIL DO COMPRADOR/HÓSPEDE:
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Vitrine de Oportunidades: Busca com filtros por Preço, Localização (Resort), Data (para aluguel) ou Investimento (para compra de cota).
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Fluxo de Negociação: Chat P2P para tirar dúvidas e enviar propostas de preço diretamente ao dono.
 
-Follow these steps:
+Checkout Seguro (Foco Brasil): Interface de pagamento simulada via Pix, exibindo QR Code e Chave 'Copia e Cola'.
+
+Meus Contratos: Área para baixar o Contrato Gerado Automaticamente e o 'Voucher de Autorização de Check-in' após o pagamento.
+
+3. PAINEL DO ADMINISTRADOR (Gestão Global):
+
+Moderação de Anúncios: Fila de aprovação para novos imóveis e cotas (KYC).
+
+Monitoramento de Chat: Filtro de palavras-chave para evitar troca de contatos externos e fraude.
+
+Gestor Financeiro: Botão para 'Liberar Pagamento' ao vendedor após confirmação de serviço prestado.
+
+Métricas de Negócio: Gráficos de VGV (Volume Geral de Vendas), taxa de conversão e comissões acumuladas.
+
+4. RECURSOS TÉCNICOS E JURÍDICOS:
+
+Gerador de Contrato: Script que cruza dados (Nome, CPF, Valor, Resort) e gera um PDF de 'Termo de Cessão de Uso' ou 'Compromisso de Venda' com carimbo de data/hora e IP.
+
+Lógica de Custódia (Escrow): O status da transação deve passar por: Pendente -> Pago (Retido) -> Em Uso -> Finalizado (Liberado ao Dono).
+
+Segurança: Bloqueio de funcionalidades para usuários não logados.
+
+Design: Use Shadcn/UI, Tailwind CSS, com um tema 'Premium Travel' (azul marinho, branco e dourado). Mobile-first total."
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://cotashares.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/33941e5c-3caa-4009-97d7-fe3a75171de0).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
