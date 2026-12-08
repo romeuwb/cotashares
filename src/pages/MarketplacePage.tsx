@@ -5,6 +5,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PropertyCard from "@/components/PropertyCard";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Search, Navigation, Ticket, Hotel, Tag, LayoutGrid } from "lucide-react";
 import { motion } from "framer-motion";
@@ -160,9 +162,11 @@ const MarketplacePage = () => {
         <div className="container py-4">
           {/* Search */}
           <div className="max-w-xl mx-auto mb-4">
+            <h1 className="font-display text-2xl font-bold text-foreground text-center mb-4">Explorar oportunidades</h1>
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                aria-label="Buscar destino, resort ou cidade"
                 placeholder="Buscar destino, resort ou cidade..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -172,13 +176,15 @@ const MarketplacePage = () => {
           </div>
 
           {/* Filter tabs */}
-          <div className="flex items-center justify-center gap-6 overflow-x-auto pb-1">
+          <div className="flex items-center justify-center gap-2 sm:gap-6 overflow-x-auto pb-1" aria-label="Tipo de anúncio">
             {filterTabs.map(({ key, label, icon: Icon }) => (
-              <button
+              <Button
+                variant="ghost"
+                aria-pressed={typeFilter === key}
                 key={key}
                 onClick={() => setTypeFilter(key)}
                 className={cn(
-                  "flex flex-col items-center gap-1 px-2 pb-2 text-xs font-medium transition-all border-b-2 whitespace-nowrap",
+                  "flex h-auto min-h-14 shrink-0 flex-col items-center gap-1 rounded-none px-2 py-2 text-xs font-medium transition-colors border-b-2 whitespace-nowrap hover:bg-secondary hover:text-foreground",
                   typeFilter === key
                     ? "border-foreground text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted"
@@ -186,7 +192,7 @@ const MarketplacePage = () => {
               >
                 <Icon className="h-5 w-5" />
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -196,9 +202,11 @@ const MarketplacePage = () => {
       <main className="pb-16">
         <div className="container pt-6">
           {/* Info bar */}
-          <div className="flex items-center justify-between mb-6">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+              {loading ? "Buscando oportunidades..." : <>
               <span className="font-semibold text-foreground">{displayData.length}</span> {displayData.length === 1 ? "resultado" : "resultados"} encontrados
+              </>}
             </p>
             <div className="flex items-center gap-3">
               {locationStatus === "granted" && (
@@ -225,6 +233,14 @@ const MarketplacePage = () => {
 
           {/* Grid — 4 columns on large screens like Airbnb */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
+            {loading && Array.from({ length: 8 }, (_, i) => (
+              <div key={`loading-${i}`} className="space-y-3" aria-hidden="true">
+                <Skeleton className="aspect-[4/3] rounded-lg" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            ))}
             {displayData.map((item, i) => {
               const distLabel = getDistanceLabel((item as any).lat, (item as any).lng);
               return (

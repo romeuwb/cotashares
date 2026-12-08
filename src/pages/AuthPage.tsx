@@ -74,6 +74,7 @@ const AuthPage = () => {
                   <Label htmlFor="fullName">Nome Completo</Label>
                   <Input
                     id="fullName"
+                    autoComplete="name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Seu nome completo"
@@ -85,6 +86,7 @@ const AuthPage = () => {
                 <Label htmlFor="email">E-mail</Label>
                 <Input
                   id="email"
+                  autoComplete="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -97,20 +99,26 @@ const AuthPage = () => {
                 <div className="relative">
                   <Input
                     id="password"
+                    autoComplete={isLogin ? "current-password" : "new-password"}
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Sua senha"
                     required
                     minLength={6}
+                    className="pr-12"
                   />
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={showPassword}
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -130,12 +138,13 @@ const AuthPage = () => {
             </form>
 
             <div className="mt-6 text-center">
-              <button
+              <Button
+                variant="link"
                 onClick={() => setIsLogin(!isLogin)}
                 className="text-sm text-muted-foreground hover:text-accent transition-colors"
               >
                 {isLogin ? "Não tem conta? Cadastre-se" : "Já tem conta? Faça login"}
-              </button>
+              </Button>
             </div>
           </CardContent>
         </Card>

@@ -3,6 +3,7 @@ import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket, Video }
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface PropertyCardProps {
   id?: string;
@@ -67,7 +68,7 @@ const PropertyCard = ({
     >
       <Wrapper {...(wrapperProps as any)} className="block">
       {/* Image */}
-      <div className="relative aspect-[4/3] rounded-xl overflow-hidden mb-3">
+      <div className="relative aspect-[4/3] rounded-lg overflow-hidden mb-3">
         <img
           src={image}
           alt={title}
@@ -76,12 +77,16 @@ const PropertyCard = ({
         />
 
         {/* Favorite */}
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={liked ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+          aria-pressed={liked}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLiked(!liked); }}
-          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center hover:bg-card hover:scale-110 transition-all shadow-sm"
+          className="absolute top-3 right-3 z-20 rounded-full bg-card/90 backdrop-blur-sm hover:bg-card shadow-control"
         >
           <Heart className={cn("h-4 w-4", liked ? "fill-destructive text-destructive" : "text-foreground/70")} />
-        </button>
+        </Button>
 
         {/* Boost badge */}
         {isPremium && (
@@ -121,7 +126,7 @@ const PropertyCard = ({
       <div className="space-y-1">
         {/* Row 1: Resort + Rating */}
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-[15px] text-foreground leading-tight line-clamp-1 flex-1 mr-2">
+          <h3 className="font-sans font-semibold text-[15px] text-foreground leading-snug line-clamp-1 min-w-0 flex-1 mr-2">
             {resort}
           </h3>
           <div className="flex items-center gap-1 shrink-0">
@@ -141,7 +146,7 @@ const PropertyCard = ({
 
         {/* Row 4: Details */}
         {type !== "ingresso" && (
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <BedDouble className="h-3.5 w-3.5" />
               {bedrooms} quartos

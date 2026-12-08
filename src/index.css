@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -22,7 +20,7 @@
     --secondary-foreground: 190 20% 25%;
 
     --muted: 200 10% 92%;
-    --muted-foreground: 200 8% 46%;
+    --muted-foreground: 200 10% 39%;
 
     --accent: 18 85% 55%;
     --accent-foreground: 0 0% 100%;
@@ -34,7 +32,10 @@
     --input: 200 12% 89%;
     --ring: 18 85% 55%;
 
-    --radius: 0.6rem;
+    --radius: 0.5rem;
+    --shadow-control: 0 1px 2px hsl(var(--foreground) / 0.04);
+    --shadow-surface: 0 4px 18px -8px hsl(var(--foreground) / 0.14);
+    --overlay: 200 20% 8%;
 
     --gold: 18 85% 55%;
     --gold-light: 22 78% 65%;
@@ -91,10 +92,32 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.6;
+    letter-spacing: 0;
   }
 
   h1, h2, h3, h4 {
     @apply font-display;
+    text-wrap: balance;
+    letter-spacing: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+
+  input, textarea, select {
+    scroll-margin-block: 6rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -139,7 +162,7 @@
   --secondary: 190 10% 92%;
   --secondary-foreground: 190 15% 30%;
   --muted: 200 8% 90%;
-  --muted-foreground: 200 8% 46%;
+  --muted-foreground: 200 10% 39%;
   --accent: 18 85% 55%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 65% 48%;

@@ -28,11 +28,13 @@ import CompletarPerfilPage from "./pages/CompletarPerfilPage";
 import AnuncioDetalhePage from "./pages/AnuncioDetalhePage";
 import MeuPerfilPage from "./pages/MeuPerfilPage";
 import EmailConfirmadoPage from "./pages/EmailConfirmadoPage";
+import { MotionConfig } from "framer-motion";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="user">
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -67,6 +69,7 @@ const App = () => (
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
+    </MotionConfig>
   </QueryClientProvider>
 );
 

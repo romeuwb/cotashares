@@ -82,17 +82,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     const content = (
       <Link
         to={item.href}
+        aria-current={active ? "page" : undefined}
         onClick={() => setSidebarOpen(false)}
         className={cn(
           "flex items-center gap-3 rounded-lg text-sm font-medium transition-all duration-150",
-          collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5",
+          collapsed ? "px-3 py-3 md:justify-center md:px-2 md:py-2.5" : "px-3 py-3 md:py-2.5",
           active
-            ? "bg-white/15 text-white shadow-sm"
-            : "text-white/65 hover:bg-white/8 hover:text-white"
+            ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-control"
+            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
         )}
       >
-        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-white")} />
-        {!collapsed && item.label}
+        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-sidebar-accent-foreground")} />
+        <span className={cn("min-w-0", collapsed && "md:hidden")}>{item.label}</span>
       </Link>
     );
 
@@ -112,7 +113,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       {/* ── Sidebar ── */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-primary transition-all duration-200",
+          "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar border-r border-sidebar-border transition-[width,transform] duration-200",
           "md:sticky md:top-0 md:h-screen md:translate-x-0",
           collapsed ? "md:w-[68px] w-64" : "w-64",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -120,14 +121,14 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       >
         {/* Logo row — ALWAYS full, never affected by collapse */}
         <div className="flex items-center h-14 shrink-0 justify-between px-4">
-          <Link to="/" className="font-display font-bold text-primary-foreground text-lg whitespace-nowrap">
-            Cota<span className="text-accent">Share</span>
+          <Link to="/" className="font-display font-bold text-sidebar-foreground text-lg whitespace-nowrap">
+            {collapsed ? <><span className="md:hidden">Cota<span className="text-accent">Share</span></span><span className="hidden md:inline" aria-label="CotaShare">C<span className="text-accent">S</span></span></> : <>Cota<span className="text-accent">Share</span></>}
           </Link>
 
           {/* Close button — mobile only */}
-          <button onClick={() => setSidebarOpen(false)} className="md:hidden text-primary-foreground/60 hover:text-primary-foreground">
+          <Button variant="ghost" size="icon" aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} className="md:hidden text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         {/* Collapse toggle + Mode indicator */}
@@ -135,17 +136,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           {/* Collapse toggle — desktop only, sits above mode indicator */}
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
+                aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
                 onClick={() => setCollapsed(!collapsed)}
                 className={cn(
                   "hidden md:flex items-center gap-3 w-full rounded-lg text-sm transition-colors",
-                  "text-primary-foreground/50 hover:bg-primary-foreground/8 hover:text-primary-foreground",
+                  "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                   collapsed ? "justify-center px-2 py-2" : "px-3 py-2"
                 )}
               >
                 {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
                 {!collapsed && <span>Recolher</span>}
-              </button>
+              </Button>
             </TooltipTrigger>
             {collapsed && (
               <TooltipContent side="right" className="text-xs">Expandir menu</TooltipContent>
@@ -159,8 +161,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                 <div className={cn(
                   "w-full aspect-square rounded-lg flex items-center justify-center text-xs cursor-default",
                   viewMode === "admin"
-                    ? "bg-red-500/20 text-red-300"
-                    : "bg-white/10 text-white/80"
+                    ? "bg-sidebar-primary/20 text-sidebar-foreground"
+                    : "bg-sidebar-accent text-sidebar-foreground"
                 )}>
                   {viewMode === "admin" ? "⚙️" : "👤"}
                 </div>
@@ -173,8 +175,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             <div className={cn(
               "rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider text-center",
               viewMode === "admin"
-                ? "bg-red-500/15 text-red-300 border border-red-400/20"
-                : "bg-white/10 text-white/90 border border-white/15"
+                ? "bg-sidebar-primary/20 text-sidebar-foreground border border-sidebar-primary/30"
+                : "bg-sidebar-accent text-sidebar-foreground border border-sidebar-border"
             )}>
               {viewMode === "admin" ? "⚙️ Painel Admin" : "👤 Painel do Usuário"}
             </div>
@@ -194,16 +196,17 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           {isAdmin && (
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
-                <button
+                <Button variant="ghost"
+                  aria-label={viewMode === "admin" ? "Ir para Usuário" : "Ir para Admin"}
                   onClick={toggleMode}
                   className={cn(
-                    "flex items-center gap-3 w-full rounded-lg text-sm text-white/90 hover:bg-white/8 transition-colors font-medium",
-                    collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
+                    "flex items-center gap-3 w-full rounded-lg text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors font-medium",
+                    collapsed ? "px-3 py-3 md:justify-center md:px-2 md:py-2.5" : "px-3 py-3 md:py-2.5"
                   )}
                 >
                   <ArrowLeftRight className="h-4 w-4 shrink-0" />
-                  {!collapsed && (viewMode === "admin" ? "Ir para Usuário" : "Ir para Admin")}
-                </button>
+                  <span className={cn(collapsed && "md:hidden")}>{viewMode === "admin" ? "Ir para Usuário" : "Ir para Admin"}</span>
+                </Button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right" className="text-xs">
@@ -216,16 +219,17 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           {/* Sign out */}
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="ghost"
+                aria-label="Sair"
                 onClick={handleSignOut}
                 className={cn(
-                  "flex items-center gap-3 w-full rounded-lg text-sm text-white/50 hover:bg-white/8 hover:text-white transition-colors",
-                  collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
+                  "flex items-center gap-3 w-full rounded-lg text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors",
+                  collapsed ? "px-3 py-3 md:justify-center md:px-2 md:py-2.5" : "px-3 py-3 md:py-2.5"
                 )}
               >
                 <LogOut className="h-4 w-4 shrink-0" />
-                {!collapsed && "Sair"}
-              </button>
+                <span className={cn(collapsed && "md:hidden")}>Sair</span>
+              </Button>
             </TooltipTrigger>
             {collapsed && (
               <TooltipContent side="right" className="text-xs">Sair</TooltipContent>
@@ -243,20 +247,20 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex-1 flex flex-col min-w-0 dashboard-theme bg-background">
         {/* Top bar — only hamburger + user info */}
         <header className="h-14 bg-primary border-b border-primary/80 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
-          <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-primary-foreground/70 hover:text-accent transition-colors">
+          <Button variant="ghost" size="icon" aria-label="Abrir menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} className="md:hidden text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
             <Menu className="h-5 w-5" />
-          </button>
+          </Button>
 
-          <div className="flex-1" />
+          <p className="min-w-0 flex-1 truncate truncate text-sm font-medium text-primary-foreground/90">{navItems.find(item => item.href === location.pathname)?.label || "Minha conta"}</p>
 
           <div className="flex items-center gap-3">
             <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                  <div className="text-right hidden sm:block">
-                    <p className="text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
-                    <p className="text-xs text-primary-foreground/50">{user?.email}</p>
+                <Button variant="ghost" aria-label="Minha conta" className="flex items-center gap-2 h-auto py-1 hover:bg-primary-foreground/10">
+                  <div className="text-right hidden sm:block max-w-64">
+                    <p className="truncate text-sm font-medium text-primary-foreground">{user?.user_metadata?.full_name || "Usuário"}</p>
+                    <p className="truncate text-xs text-primary-foreground/75">{user?.email}</p>
                   </div>
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={avatarUrl ?? undefined} alt="Avatar" className="object-cover" />
@@ -268,7 +272,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                     </AvatarFallback>
                   </Avatar>
                   <ChevronDown className="h-3 w-3 text-primary-foreground/50 hidden sm:block" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem asChild>
@@ -285,7 +289,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 overflow-y-auto">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>

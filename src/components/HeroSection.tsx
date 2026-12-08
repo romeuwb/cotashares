@@ -17,7 +17,7 @@ const HeroSection = () => {
   };
 
   return (
-    <section className="relative min-h-[70vh] flex items-center overflow-hidden">
+    <section className="relative min-h-[70svh] pt-16 flex items-center overflow-hidden">
       <img
         src={heroImage}
         alt="Resort de luxo à beira-mar com piscina de borda infinita"
@@ -58,7 +58,7 @@ const HeroSection = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-          className="mt-8 bg-card/95 backdrop-blur-md rounded-xl shadow-premium p-3 md:p-4"
+          className="mt-8 max-w-3xl bg-card/95 backdrop-blur-md rounded-lg shadow-premium p-3 md:p-4"
         >
           <form
             onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
@@ -67,6 +67,7 @@ const HeroSection = () => {
             <div className="relative flex-1">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
               <Input
+                aria-label="Destino"
                 placeholder="Resort, cidade ou estado..."
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
