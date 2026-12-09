@@ -1,3 +1,4 @@
+import { Card3D } from "@/components/fx/Card3D";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +124,7 @@ const FeaturedListings = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {displayData.map((listing, i) => (
-            <PropertyCard key={i} {...listing} index={i} />
+            <Card3D key={i} intensity={8}><PropertyCard {...listing} index={i} /></Card3D>
           ))}
         </div>
       </div>

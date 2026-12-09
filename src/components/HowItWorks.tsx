@@ -1,3 +1,4 @@
+import { Card3D } from "@/components/fx/Card3D";
 import { motion } from "framer-motion";
 import { Shield, Handshake, Wallet, FileCheck } from "lucide-react";
 
@@ -47,14 +48,14 @@ const HowItWorks = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((feature, i) => (
-            <motion.div
+            <Card3D key={feature.title}><motion.div
               key={feature.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
               whileHover={{ y: -8 }}
-              className="transition-colors hover:border-accent/50 p-6 rounded-xl bg-primary-foreground/5 border border-primary-foreground/10 backdrop-blur-sm"
+              className="h-full transition-colors hover:border-accent/50 p-6 rounded-xl bg-primary-foreground/5 border border-primary-foreground/10 backdrop-blur-sm"
             >
               <div className="w-12 h-12 rounded-lg bg-accent/15 flex items-center justify-center mb-4">
                 <feature.icon className="h-6 w-6 text-accent" />
@@ -65,7 +66,7 @@ const HowItWorks = () => {
               <p className="text-sm text-primary-foreground/60 leading-relaxed">
                 {feature.description}
               </p>
-            </motion.div>
+            </motion.div></Card3D>
           ))}
         </div>
       </div>

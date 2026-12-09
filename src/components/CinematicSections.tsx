@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search, MessageSquare, FileCheck, Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card3D } from "@/components/fx/Card3D";
 import { CountUp } from "@/components/fx/CountUp";
 import { ParallaxGallery } from "@/components/fx/ParallaxGallery";
 import { ContainerScroll } from "@/components/fx/ContainerScroll";
@@ -31,12 +32,12 @@ export const StatsBand = () => {
         </motion.p>
         <div className="grid gap-6 md:grid-cols-3">
           {stats.map((s, i) => (
-            <motion.div key={s.label} {...reveal} transition={{ ...reveal.transition, delay: i * 0.12 }}
-              whileHover={{ y: -6 }} className="rounded-2xl border bg-card p-8 shadow-surface">
+            <Card3D key={s.label}><motion.div {...reveal} transition={{ ...reveal.transition, delay: i * 0.12 }}
+              className="h-full rounded-2xl border bg-card p-8 shadow-surface">
               <p className="font-display text-5xl font-bold text-primary md:text-6xl"><CountUp to={s.to} suffix={s.suffix} /></p>
               <p className="mt-3 font-semibold text-foreground">{s.label}</p>
               <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-            </motion.div>
+            </motion.div></Card3D>
           ))}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { ScrollSection } from "@/components/fx/ScrollSection";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import FeaturedListings from "@/components/FeaturedListings";
@@ -11,12 +12,12 @@ const Index = () => {
       <Navbar />
       <main>
         <HeroSection />
-        <StatsBand />
-        <FeaturedListings />
-        <DestinationsParallax />
+        <ScrollSection><StatsBand /></ScrollSection>
+        <ScrollSection><FeaturedListings /></ScrollSection>
+        <ScrollSection><DestinationsParallax /></ScrollSection>
         <JourneyScroll />
-        <HowItWorks />
-        <FinalCta />
+        <ScrollSection><HowItWorks /></ScrollSection>
+        <ScrollSection><FinalCta /></ScrollSection>
       </main>
       <Footer />
     </div>
