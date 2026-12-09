@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import { Search, MapPin } from "lucide-react";
+import { Search, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { DiveTransition } from "@/components/fx/DiveTransition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CloudShader } from "@/components/fx/CloudShader";
@@ -30,7 +31,13 @@ const HeroSection = () => {
     if (reduce) return;
     const id = setInterval(() => setSlide((i) => (i + 1) % slides.length), 7000);
     return () => clearInterval(id);
-  }, [reduce]);
+  }, [reduce, slide]);
+  const go = (d: number) => setSlide((i) => (i + d + slides.length) % slides.length);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
@@ -48,6 +55,7 @@ const HeroSection = () => {
             transition={{ opacity: { duration: 2.5, ease: "easeInOut" }, scale: { duration: 9, ease: "linear" } }} />
         </AnimatePresence>
       </motion.div>
+      {!reduce && <DiveTransition trigger={slide} />}
       <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[38%] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
       <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
 
@@ -96,6 +104,14 @@ const HeroSection = () => {
         </motion.div>
       </motion.div>
 
+      <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
+        <Button size="icon" variant="ghost" aria-label="Foto anterior" onClick={() => go(-1)} className="rounded-full bg-overlay/30 text-primary-foreground backdrop-blur hover:bg-overlay/50 hover:text-primary-foreground"><ChevronLeft /></Button>
+        {slides.map((_, i) => (
+          <button key={i} aria-label={`Foto ${i + 1}`} aria-current={i === slide} onClick={() => setSlide(i)}
+            className={`h-2 rounded-full transition-all ${i === slide ? "w-6 bg-accent" : "w-2 bg-primary-foreground/60"}`} />
+        ))}
+        <Button size="icon" variant="ghost" aria-label="Próxima foto" onClick={() => go(1)} className="rounded-full bg-overlay/30 text-primary-foreground backdrop-blur hover:bg-overlay/50 hover:text-primary-foreground"><ChevronRight /></Button>
+      </div>
       <motion.div aria-hidden className="absolute bottom-6 left-1/2 z-10 h-10 w-6 -translate-x-1/2 rounded-full border-2 border-primary-foreground/60"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
         <motion.span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-primary-foreground"
