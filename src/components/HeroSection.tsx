@@ -1,11 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { Search, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CloudShader } from "@/components/fx/CloudShader";
 import heroImage from "@/assets/hero-resort.jpg";
+import resort1 from "@/assets/resort-1.jpg";
+import resort2 from "@/assets/resort-2.jpg";
+import resort3 from "@/assets/resort-3.jpg";
+
+const slides = [heroImage, resort1, resort2, resort3];
 
 const words = ["Seu", "próximo", "destino", "começa"];
 
@@ -20,6 +25,13 @@ const HeroSection = () => {
   const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, -120]);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const id = setInterval(() => setSlide((i) => (i + 1) % slides.length), 7000);
+    return () => clearInterval(id);
+  }, [reduce]);
+
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (destination) params.set("q", destination);
@@ -29,9 +41,14 @@ const HeroSection = () => {
   return (
     <section ref={ref} className="relative min-h-[100svh] overflow-hidden">
       <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0">
-        <img src={heroImage} alt="Resort de luxo à beira-mar com piscina de borda infinita" className="h-full w-full object-cover object-bottom" />
+        <AnimatePresence initial={false}>
+          <motion.img key={slide} src={slides[slide]} alt="Resort de luxo à beira-mar com piscina"
+            className="absolute inset-0 h-full w-full object-cover object-bottom"
+            initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ opacity: { duration: 2.5, ease: "easeInOut" }, scale: { duration: 9, ease: "linear" } }} />
+        </AnimatePresence>
       </motion.div>
-      <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[70%] [mask-image:linear-gradient(to_bottom,black_45%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
+      <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[38%] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
       <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
 
       <motion.div style={{ y: textY, opacity: fade }} className="container relative z-10 flex min-h-[100svh] flex-col items-center justify-center pt-20 pb-24 text-center">
