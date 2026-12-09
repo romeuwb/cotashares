@@ -1,14 +1,24 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { Search, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CloudShader } from "@/components/fx/CloudShader";
 import heroImage from "@/assets/hero-resort.jpg";
+
+const words = ["Seu", "próximo", "destino", "começa"];
 
 const HeroSection = () => {
   const navigate = useNavigate();
   const [destination, setDestination] = useState("");
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : ["0%", "35%"]);
+  const imgScale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1, 1.15]);
+  const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, -120]);
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
@@ -17,70 +27,63 @@ const HeroSection = () => {
   };
 
   return (
-    <section className="relative min-h-[70svh] pt-16 flex items-center overflow-hidden">
-      <img
-        src={heroImage}
-        alt="Resort de luxo à beira-mar com piscina de borda infinita"
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-hero" />
+    <section ref={ref} className="relative min-h-[100svh] overflow-hidden">
+      <CloudShader className="absolute inset-0 h-full" speed={0.8} skyTopColor="#14505a" skyBottomColor="#f0a77a" cloudColor="#fdf6ee" />
+      <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-x-0 bottom-0 h-[45%] md:h-[50%]">
+        <img src={heroImage} alt="Resort de luxo à beira-mar com piscina de borda infinita" className="h-full w-full object-cover [mask-image:linear-gradient(to_bottom,transparent,black_35%)]" />
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
 
-      <div className="container relative z-10 py-12 md:py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="max-w-2xl"
+      <motion.div style={{ y: textY, opacity: fade }} className="container relative z-10 flex min-h-[100svh] flex-col items-center justify-center pt-20 pb-24 text-center">
+        <motion.span
+          initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 0.8 }}
+          className="mb-6 inline-block rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground backdrop-blur-md"
         >
-          <span className="inline-block px-3 py-1 mb-4 text-xs font-medium tracking-wider uppercase rounded-full border border-accent/40 text-accent bg-primary/30 backdrop-blur-sm">
-            Marketplace de Multipropriedade
-          </span>
-          <h1 className="text-3xl md:text-5xl font-display font-bold text-primary-foreground leading-tight mb-4">
-            Seu próximo destino começa{" "}
-            <span className="text-gradient-gold">aqui</span>
-          </h1>
-          <p className="text-base md:text-lg text-primary-foreground/80 mb-8 max-w-lg leading-relaxed">
-            Alugue semanas ou compre cotas de resorts premium diretamente de outros proprietários. Seguro, transparente e sem intermediários.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button size="lg" variant="gold" className="text-base" onClick={() => navigate("/marketplace")}>
-              <Search className="mr-2 h-5 w-5" />
-              Explorar Oportunidades
-            </Button>
-            <Button size="lg" variant="outline-gold" className="text-base" onClick={() => navigate("/auth")}>
-              Anunciar Minha Cota
-            </Button>
-          </div>
-        </motion.div>
+          Marketplace de Multipropriedade
+        </motion.span>
+        <h1 className="mb-6 max-w-4xl font-display text-4xl font-bold leading-[1.05] text-primary-foreground drop-shadow-lg sm:text-6xl md:text-7xl">
+          {words.map((w, i) => (
+            <motion.span key={w} className="mr-[0.25em] inline-block"
+              initial={{ opacity: 0, y: 40, filter: "blur(12px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              transition={{ duration: 0.9, delay: 0.15 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
+            >{w}</motion.span>
+          ))}
+          <motion.span className="inline-block text-gradient-gold"
+            initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, delay: 0.75, type: "spring" }}
+          >aqui</motion.span>
+        </h1>
+        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.9 }}
+          className="mb-8 max-w-xl text-base leading-relaxed text-primary-foreground/90 drop-shadow md:text-lg">
+          Alugue semanas ou compre cotas de resorts premium diretamente de outros proprietários. Seguro, transparente e sem intermediários.
+        </motion.p>
 
-        {/* Search bar - focused on location */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-          className="mt-8 max-w-3xl bg-card/95 backdrop-blur-md rounded-lg shadow-premium p-3 md:p-4"
-        >
-          <form
-            onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
-            className="flex flex-col sm:flex-row gap-3"
-          >
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.05 }}
+          className="w-full max-w-2xl rounded-2xl border border-primary-foreground/20 bg-card/90 p-3 shadow-premium backdrop-blur-xl">
+          <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
-              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
-              <Input
-                aria-label="Destino"
-                placeholder="Resort, cidade ou estado..."
-                value={destination}
+              <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" />
+              <Input aria-label="Destino" placeholder="Resort, cidade ou estado..." value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                className="pl-9 h-12 bg-secondary border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground"
-              />
+                className="h-12 rounded-lg border-border/50 bg-secondary pl-9 text-foreground placeholder:text-muted-foreground" />
             </div>
-            <Button type="submit" variant="gold" className="h-12 px-8">
-              <Search className="mr-2 h-4 w-4" />
-              Buscar
-            </Button>
+            <Button type="submit" variant="gold" className="h-12 px-8"><Search className="mr-2 h-4 w-4" />Buscar</Button>
           </form>
         </motion.div>
-      </div>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.25 }} className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <Button size="lg" variant="gold" onClick={() => navigate("/marketplace")}>Explorar Oportunidades</Button>
+          <Button size="lg" variant="outline-gold" className="border-primary-foreground/60 bg-overlay/30 text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/15 hover:text-primary-foreground" onClick={() => navigate("/auth")}>Anunciar Minha Cota</Button>
+        </motion.div>
+      </motion.div>
+
+      <motion.div aria-hidden className="absolute bottom-6 left-1/2 z-10 h-10 w-6 -translate-x-1/2 rounded-full border-2 border-primary-foreground/60"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
+        <motion.span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-primary-foreground"
+          animate={reduce ? {} : { y: [0, 12, 0] }} transition={{ repeat: Infinity, duration: 1.6 }} />
+      </motion.div>
     </section>
   );
 };

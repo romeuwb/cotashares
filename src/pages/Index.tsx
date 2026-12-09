@@ -2,6 +2,7 @@ import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import FeaturedListings from "@/components/FeaturedListings";
 import HowItWorks from "@/components/HowItWorks";
+import { StatsBand, DestinationsParallax, JourneyScroll, FinalCta } from "@/components/CinematicSections";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -10,8 +11,12 @@ const Index = () => {
       <Navbar />
       <main>
         <HeroSection />
+        <StatsBand />
         <FeaturedListings />
+        <DestinationsParallax />
+        <JourneyScroll />
         <HowItWorks />
+        <FinalCta />
       </main>
       <Footer />
     </div>
