@@ -2,16 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { Search, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
-import { DiveTransition } from "@/components/fx/DiveTransition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CloudShader } from "@/components/fx/CloudShader";
 import heroImage from "@/assets/hero-resort.jpg";
 import resort1 from "@/assets/resort-1.jpg";
-import resort2 from "@/assets/resort-2.jpg";
-import resort3 from "@/assets/resort-3.jpg";
 
-const slides = [heroImage, resort1, resort2, resort3];
+
+import apto from "@/assets/destino-apto.jpg.asset.json";
+import suite from "@/assets/destino-suite.jpg.asset.json";
+import serra from "@/assets/destino-serra.jpg.asset.json";
+import nordeste from "@/assets/destino-nordeste.jpg.asset.json";
+
+const slides = [
+  { src: heroImage, label: "Resort com borda infinita · Litoral" },
+  { src: apto.url, label: "Apartamento frente mar · Balneário Camboriú" },
+  { src: suite.url, label: "Suíte de resort · Conforto premium" },
+  { src: serra.url, label: "Resort na serra · Gramado" },
+  { src: nordeste.url, label: "Resort à beira-mar · Porto de Galinhas" },
+  { src: resort1, label: "Resort com piscinas · Lazer em família" },
+];
+
 
 const words = ["Seu", "próximo", "destino", "começa"];
 
@@ -49,13 +60,14 @@ const HeroSection = () => {
     <section ref={ref} className="relative min-h-[100svh] overflow-hidden">
       <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0">
         <AnimatePresence initial={false}>
-          <motion.img key={slide} src={slides[slide]} alt="Resort de luxo à beira-mar com piscina"
-            className="absolute inset-0 h-full w-full object-cover object-bottom"
-            initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 2.5, ease: "easeInOut" }, scale: { duration: 9, ease: "linear" } }} />
+          <motion.img key={slide} src={slides[slide].src} alt={slides[slide].label}
+            className="absolute inset-0 h-full w-full object-cover"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.3, filter: "blur(14px)" }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: [1.3, 1, 1.1], filter: "blur(0px)" }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.9, filter: "blur(18px)" }}
+            transition={{ opacity: { duration: 1.4, ease: "easeInOut" }, filter: { duration: 1.4 }, scale: { duration: 8, times: [0, 0.18, 1], ease: "easeOut" }, default: { duration: 1.4 } }} />
         </AnimatePresence>
       </motion.div>
-      {!reduce && <DiveTransition trigger={slide} />}
       <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[38%] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
       <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
 
@@ -104,6 +116,12 @@ const HeroSection = () => {
         </motion.div>
       </motion.div>
 
+      <AnimatePresence mode="wait">
+        <motion.p key={slide} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.6 }}
+          className="absolute bottom-20 left-6 z-10 hidden rounded-full bg-overlay/40 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground backdrop-blur-md sm:block md:bottom-7">
+          {slides[slide].label}
+        </motion.p>
+      </AnimatePresence>
       <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
         <Button size="icon" variant="ghost" aria-label="Foto anterior" onClick={() => go(-1)} className="rounded-full bg-overlay/30 text-primary-foreground backdrop-blur hover:bg-overlay/50 hover:text-primary-foreground"><ChevronLeft /></Button>
         {slides.map((_, i) => (
