@@ -28,10 +28,10 @@ const HeroSection = () => {
 
   return (
     <section ref={ref} className="relative min-h-[100svh] overflow-hidden">
-      <CloudShader className="absolute inset-0 h-full" speed={0.8} skyTopColor="#14505a" skyBottomColor="#f0a77a" cloudColor="#fdf6ee" />
-      <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-x-0 bottom-0 h-[45%] md:h-[50%]">
-        <img src={heroImage} alt="Resort de luxo à beira-mar com piscina de borda infinita" className="h-full w-full object-cover [mask-image:linear-gradient(to_bottom,transparent,black_35%)]" />
+      <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0">
+        <img src={heroImage} alt="Resort de luxo à beira-mar com piscina de borda infinita" className="h-full w-full object-cover object-bottom" />
       </motion.div>
+      <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[70%] [mask-image:linear-gradient(to_bottom,black_45%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
       <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
 
       <motion.div style={{ y: textY, opacity: fade }} className="container relative z-10 flex min-h-[100svh] flex-col items-center justify-center pt-20 pb-24 text-center">
