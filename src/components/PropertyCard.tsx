@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
-import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket, Video } from "lucide-react";
-import { useState } from "react";
+import { MapPin, Star, BedDouble, Users, Heart, Crown, Sparkles, Ticket, Video, ChevronLeft, ChevronRight, Palmtree } from "lucide-react";
+import { useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 interface PropertyCardProps {
   id?: string;
   image: string;
+  images?: string[];
   title: string;
   resort: string;
   location: string;
@@ -36,6 +37,7 @@ const rentalPeriodLabels: Record<string, string> = {
 const PropertyCard = ({
   id,
   image,
+  images,
   title,
   resort,
   location,
@@ -52,6 +54,15 @@ const PropertyCard = ({
   rentalPeriod,
 }: PropertyCardProps) => {
   const [liked, setLiked] = useState(false);
+  const photos = images && images.length > 0 ? images : image ? [image] : [];
+  const [photo, setPhoto] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const step = (e: MouseEvent, d: number) => {
+    e.preventDefault(); e.stopPropagation();
+    setLoaded(false); setFailed(false);
+    setPhoto((i) => (i + d + photos.length) % photos.length);
+  };
   const isPremium = boostPlan === "premium";
   const isDestaque = boostPlan === "destaque";
 
@@ -68,13 +79,42 @@ const PropertyCard = ({
     >
       <Wrapper {...(wrapperProps as any)} className="block">
       {/* Image */}
-      <div className="relative aspect-[4/3] rounded-lg overflow-hidden mb-3">
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-          loading="lazy"
-        />
+      <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-3 bg-gradient-to-br from-primary via-primary/80 to-gold/40 shadow-surface">
+        {(!loaded || failed || photos.length === 0) && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Palmtree className={cn("h-10 w-10 text-primary-foreground/60", !failed && photos.length > 0 && "animate-pulse")} />
+          </div>
+        )}
+        {photos.length > 0 && !failed && (
+          <img
+            key={photos[photo]}
+            src={photos[photo]}
+            alt={`${title} — foto ${photo + 1} de ${photos.length}`}
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            className={cn("w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105", loaded ? "opacity-100" : "opacity-0")}
+            loading="lazy"
+          />
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-overlay/60 to-transparent" />
+
+        {photos.length > 1 && (
+          <>
+            <button type="button" aria-label="Foto anterior" onClick={(e) => step(e, -1)}
+              className="absolute left-2 top-1/2 z-20 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-foreground shadow-control backdrop-blur-md opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Próxima foto" onClick={(e) => step(e, 1)}
+              className="absolute right-2 top-1/2 z-20 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-foreground shadow-control backdrop-blur-md opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <div className="absolute bottom-3 right-3 z-20 flex gap-1">
+              {photos.slice(0, 6).map((_, i) => (
+                <span key={i} className={cn("h-1.5 rounded-full transition-all", i === photo ? "w-4 bg-primary-foreground" : "w-1.5 bg-primary-foreground/60")} />
+              ))}
+            </div>
+          </>
+        )}
 
         {/* Favorite */}
         <Button
@@ -104,7 +144,7 @@ const PropertyCard = ({
 
         {/* Type pill - bottom left */}
         <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5">
-          <span className="bg-card/90 backdrop-blur-sm text-foreground text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
+          <span className="bg-card/70 backdrop-blur-md border border-primary-foreground/30 text-foreground text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
             {type === "ingresso" && <Ticket className="h-3 w-3 inline mr-1 -mt-0.5" />}
             {typeLabels[type]}
           </span>

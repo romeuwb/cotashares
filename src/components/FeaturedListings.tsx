@@ -69,6 +69,7 @@ const FeaturedListings = () => {
           return {
             id: listing.id,
             image: primaryImage,
+            images: [...images].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary)).map((img: any) => img.image_url).filter(Boolean),
             title: listing.cotas?.cota_type === "ingresso"
               ? listing.cotas?.unit_number
               : `Unidade ${listing.cotas?.unit_number}`,
