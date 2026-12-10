@@ -120,14 +120,6 @@ const HeroSection = () => {
           {slides[slide].label}
         </motion.p>
       </AnimatePresence>
-      <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
-        <Button size="icon" variant="ghost" aria-label="Foto anterior" onClick={() => go(-1)} className="rounded-full bg-overlay/30 text-primary-foreground backdrop-blur hover:bg-overlay/50 hover:text-primary-foreground"><ChevronLeft /></Button>
-        {slides.map((_, i) => (
-          <button key={i} aria-label={`Foto ${i + 1}`} aria-current={i === slide} onClick={() => setSlide(i)}
-            className={`h-2 rounded-full transition-all ${i === slide ? "w-6 bg-accent" : "w-2 bg-primary-foreground/60"}`} />
-        ))}
-        <Button size="icon" variant="ghost" aria-label="Próxima foto" onClick={() => go(1)} className="rounded-full bg-overlay/30 text-primary-foreground backdrop-blur hover:bg-overlay/50 hover:text-primary-foreground"><ChevronRight /></Button>
-      </div>
       <motion.div aria-hidden className="absolute bottom-6 left-1/2 z-10 h-10 w-6 -translate-x-1/2 rounded-full border-2 border-primary-foreground/60"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
         <motion.span className="mx-auto mt-2 block h-2 w-1 rounded-full bg-primary-foreground"

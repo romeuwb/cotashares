@@ -14,7 +14,7 @@ import r3 from "@/assets/resort-3.jpg";
 const reveal = {
   initial: { opacity: 0, y: 40, filter: "blur(10px)" },
   whileInView: { opacity: 1, y: 0, filter: "blur(0px)" },
-  viewport: { once: true, margin: "-80px" },
+  viewport: { once: false, margin: "-80px" },
   transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] as const },
 };
 
@@ -85,7 +85,7 @@ export const JourneyScroll = () => (
         <div className="absolute inset-0 bg-gradient-to-t from-overlay/90 via-overlay/40 to-transparent" />
         <div className="relative grid h-full grid-cols-2 content-end gap-3 p-4 md:grid-cols-4 md:gap-5 md:p-8">
           {steps.map((s, i) => (
-            <motion.div key={s.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+            <motion.div key={s.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
               transition={{ delay: 0.2 + i * 0.15, duration: 0.6 }}
               className="rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-4 text-primary-foreground backdrop-blur-md md:p-5">
               <s.icon className="mb-3 h-6 w-6 text-accent" />

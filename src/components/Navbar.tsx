@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, User, LogOut, LayoutDashboard } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,16 @@ const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const isHome = useLocation().pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!isHome) return;
+    const on = () => setScrolled(window.scrollY > window.innerHeight * 0.85);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [isHome]);
+  const hidden = isHome && !scrolled && !mobileOpen;
 
   const handleSignOut = async () => {
     await signOut();
@@ -17,7 +27,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-primary/90 backdrop-blur-md border-b border-primary-foreground/10">
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-transform duration-700 ease-out ${hidden ? "-translate-y-full focus-within:translate-y-0" : "translate-y-0"} bg-primary/90 backdrop-blur-md border-b border-primary-foreground/10`}>
       <div className="container flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
           <span className="text-xl font-display font-bold text-primary-foreground">

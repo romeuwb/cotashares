@@ -3,7 +3,7 @@ import { useInView, useReducedMotion } from "framer-motion";
 
 export const CountUp = ({ to, suffix = "", prefix = "" }: { to: number; suffix?: string; prefix?: string }) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
+  const inView = useInView(ref, { once: false });
   const reduce = useReducedMotion();
   const [v, setV] = useState(0);
   useEffect(() => {
