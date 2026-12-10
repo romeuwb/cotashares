@@ -40,7 +40,7 @@ const HeroSection = () => {
   const [slide, setSlide] = useState(0);
   useEffect(() => {
     if (reduce) return;
-    const id = setInterval(() => setSlide((i) => (i + 1) % slides.length), 9000);
+    const id = setInterval(() => setSlide((i) => (i + 1) % slides.length), 11000);
     return () => clearInterval(id);
   }, [reduce, slide]);
   const go = (d: number) => setSlide((i) => (i + d + slides.length) % slides.length);
@@ -62,10 +62,11 @@ const HeroSection = () => {
         <AnimatePresence initial={false}>
           <motion.img key={slide} src={slides[slide].src} alt={slides[slide].label}
             className="absolute inset-0 h-full w-full object-cover"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.12, filter: "blur(8px)" }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: [1.12, 1.08, 1.01], filter: "blur(0px)" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.25, filter: "blur(10px)" }}
-            transition={{ opacity: { duration: 2.4, ease: [0.16, 1, 0.3, 1] }, filter: { duration: 2.4, ease: [0.16, 1, 0.3, 1] }, scale: { duration: 11, times: [0, 0.22, 1], ease: [0.16, 1, 0.3, 1] }, default: { duration: 2.4 } }} />
+            style={{ zIndex: 1 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.1, filter: "blur(6px)" }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: [1.1, 1.0], filter: "blur(0px)", zIndex: 1 }}
+            exit={{ opacity: 1, zIndex: 0, transition: { duration: 4.2 } }}
+            transition={{ opacity: { duration: 4, ease: [0.45, 0, 0.55, 1] }, filter: { duration: 4, ease: [0.45, 0, 0.55, 1] }, scale: { duration: 13, ease: "linear" } }} />
         </AnimatePresence>
       </motion.div>
       <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[38%] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
