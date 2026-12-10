@@ -59,15 +59,12 @@ const HeroSection = () => {
   return (
     <section ref={ref} className="relative min-h-[100svh] overflow-hidden">
       <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0">
-        <AnimatePresence initial={false}>
-          <motion.img key={slide} src={slides[slide].src} alt={slides[slide].label}
+        {slides.map((sl, i) => (
+          <img key={sl.label} src={sl.src} alt={i === slide ? sl.label : ""} aria-hidden={i !== slide}
             className="absolute inset-0 h-full w-full object-cover"
-            style={{ zIndex: 1 }}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.1, filter: "blur(6px)" }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: [1.1, 1.0], filter: "blur(0px)", zIndex: 1 }}
-            exit={{ opacity: 1, zIndex: 0, transition: { duration: 4.2 } }}
-            transition={{ opacity: { duration: 4, ease: [0.45, 0, 0.55, 1] }, filter: { duration: 4, ease: [0.45, 0, 0.55, 1] }, scale: { duration: 13, ease: "linear" } }} />
-        </AnimatePresence>
+            style={{ opacity: i === slide ? 1 : 0, transform: `scale(${i === slide && !reduce ? 1.0 : 1.06})`,
+              transition: `opacity 3.5s cubic-bezier(0.45,0,0.55,1), transform ${i === slide ? 12 : 3.5}s linear` }} />
+        ))}
       </motion.div>
       <CloudShader count={4} className="pointer-events-none absolute inset-x-0 top-0 h-[38%] [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" speed={0.6} skyTopColor="#14505a" skyBottomColor="#9fb9b6" cloudColor="#fdf6ee" />
       <div className="absolute inset-0 bg-gradient-to-b from-overlay/30 via-transparent to-overlay/50" />
